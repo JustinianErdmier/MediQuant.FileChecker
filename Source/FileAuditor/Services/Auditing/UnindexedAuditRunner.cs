@@ -123,8 +123,8 @@ public static class UnindexedAuditRunner
                 }
                 catch (Exception exception) when (exception is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
                 {
-                    // A failure that is not a SQL error (a dropped connection, an I/O fault): reported like one, naming the table, as the indexed audit does.
-                    loaded = SqlErrors.WithTable(AuditErrors.ReadFailed(exception.Message), targets[index]);
+                    // A failure that is not a SQL error (a dropped connection, an I/O fault): reported like one; the check below names the table, as the indexed audit does.
+                    loaded = AuditErrors.ReadFailed(exception.Message);
                 }
 
                 // The first table that fails ends the run; the tables after it are not read.

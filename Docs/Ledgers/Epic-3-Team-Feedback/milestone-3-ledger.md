@@ -22,8 +22,9 @@ wrong, the defects found in the plan, what is still outstanding and when to revi
   finishes still returns `StoppedBeforeChecking`. Cost if wrong: none.
 
 - **Final review — a path read's non-SQL failure names the table.** An exception from `ReadPathsAsync` that is not a SQL error (a dropped connection's
-  `InvalidOperationException`, an `IOException`, an `OperationCanceledException` with no Stop) becomes `Audit.ReadFailed` through `SqlErrors.WithTable`, as `AuditRunner` does,
-  and a Stop still reaches the outer handler. The type lookup is left as it was. Cost if wrong: a one-catch removal; without it such a failure escapes the runner unnamed.
+  `InvalidOperationException`, an `IOException`) becomes `Audit.ReadFailed`, and the table is named through `SqlErrors.WithTable` once, as `AuditRunner` does. A Stop that
+  surfaces as an `OperationCanceledException` still returns `StoppedBeforeChecking`; any other exception arriving after a Stop escapes as before (unchanged behaviour). The
+  type lookup is left as it was. Cost if wrong: a one-catch removal; without it such a failure escapes the runner unnamed.
 
 ## Verification
 
