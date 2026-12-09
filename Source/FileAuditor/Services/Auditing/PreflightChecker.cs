@@ -12,8 +12,9 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
     private static readonly TimeSpan VarcharLookupTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    ///     Runs the checks in order: the database list (empty databases, missing names, identifiers), the two reports' custom names, the Unindexed direction's folders and file types,
-    ///     custom file name, custom location form, report folder, existing report, then the varchar path column warning (last, and only while it is unanswered for the current column).
+    ///     Runs the checks in order: the database list (empty databases, missing names, identifiers), the two reports' custom names, the Unindexed direction's folders and file
+    ///     types, custom file name, custom location form, report folder, existing report, then the varchar path column warning (last, and only while it is unanswered for the
+    ///     current column).
     /// </summary>
     /// <param name="settings">The settings to audit with.</param>
     /// <param name="direction">The audit direction, which decides the report file name.</param>
