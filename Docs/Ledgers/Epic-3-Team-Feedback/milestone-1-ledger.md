@@ -14,9 +14,8 @@ Ledger for [`Docs/Plans/Epic-3-Team-Feedback/milestone-1-sql-setup-tab.md`](../.
 - **Task 2 — the Database and Table dialogues are 400 and 440 wide and size their height to their content** (`SizeToContent="Height"`, as the message dialogue does). Cost if
   wrong: none; a width change is one number.
 - **Task 3 — access keys on the SQL Setup tab (revised in the review fix):** the two lists carry keys through their column-header labels: `_Server` `S` (Databases list) and
-  `_Table` `T` (Tables list); Databases *A_dd...* `D` and *Ed_it...* `I`. Tables *Add...* and *Edit...* and both *Remove* buttons carry none (the controller ruled the list keys
-  take priority over the Tables *Edit...* button; every letter of *Remove* is taken, and `D` went to the Databases *Add...*). Group box headers carry none. Cost if wrong: a
-  letter swap; Task 5 re-checks the whole window and records them in SDD §11.
+  `_Table` `T` (Tables list); Databases *A_dd...* `D` and *Ed_it...* `I`. The four buttons without a key here were given one in Task 5 (below). Group box headers carry none. Cost
+  if wrong: a letter swap; Task 5 re-checks the whole window and records them in SDD §11.
 - **Task 3 — the Tables group header is a `TextBlock`** (review fix), so underscores in a database name always render literally; whether the Classic group box parses a string
   header as access text was not read from the package. Cost if wrong: none.
 - **Task 3 — `SelectedDirection` maps index -1 to no direction** (as 0), and throws for anything else. Cost if wrong: none.
@@ -41,11 +40,12 @@ Ledger for [`Docs/Plans/Epic-3-Team-Feedback/milestone-1-sql-setup-tab.md`](../.
   within 4 pixels, so 561 it is. The Report group has the same rows in both states, and so does the Audit group after a run, so neither changes the height. The SQL Setup tab ends
   about 210 pixels above the tab bottom, so it fits without scrolling. Cost if wrong: a few pixels of clipping or dead space; the controller's screenshots of the three tabs confirm
   it, and it is one number in two places.
-- **Task 5 — the access keys were checked and no letter clashes.** The map is in SDD §11. Rule used: a letter must be unique among the controls on screen together (the menu bar,
-  the Project Settings group and the selected tab); each dialogue is its own scope, and a menu's items answer only while it is open, so the *File* items repeat the A, O and V of
-  the buttons, as on `main`. No change was needed. The two *Remove* buttons and the Tables *Add...* and *Edit...* carry none because every letter of their labels (R, E, M, O, V, A,
-  D, I, T) is already taken in the window, which is what the spec asks for (none where no letter is free); they are listed as exceptions in SDD §5. Cost if wrong: a keyboard user
-  needs Tab for those four buttons.
+- **Task 5 — the access keys were checked and no letter clashes.** The map is in SDD §11. Scope (the controller's ruling, replacing the first pass): a key is unique among the
+  controls on screen together (the menu bar, the Project Settings group and the selected tab); the direction tabs reuse letters because one tab is shown at a time; each menu's
+  items answer only while that menu is open; each dialogue is its own scope. Under it R, E, M and A are free on SQL Setup, so the four buttons that had no key got one: Databases
+  *Remove* `_Remove` (R), Tables *Add...* `_Add...` (A), *Edit...* `_Edit...` (E) and *Remove* `Re_move` (M); none clashes with F, H, G, S, T, D or I. Cost if wrong: the four keys
+  come out again (four labels and the SDD §11 map). The Task 3 ruling that the list keys outrank the Tables *Edit...* key no longer applies. SDD §11 also lists the keyed buttons of
+  the save prompts (*Report Folder* R, *Original File* O, *Skip Save* S), verified in the code.
 - **Task 5 — the SDD sections.** §5.1 and §5.2 became the *SQL Setup tab* section (§5.1) with the Database and Table dialogues in a new §5.1a; the Path column and ID column rules
   are kept, now per table; §5.2a, §5.2b and the others keep their numbers. The two layout diagrams were redrawn without the top row and with the SQL Setup tab first. The mock-up
   paragraph names `sql-setup-tab.html` and says the three older mock-ups also predate this milestone. The Epic 3 decisions were added to §10, the user's and Claude's marked apart.

@@ -119,8 +119,8 @@ its values are shared (§5.3). The window opens on SQL Setup, so a new or closed
 **Win9x conventions.** Every window looks and behaves like a native Windows 95/98 utility:
 
 - **Group boxes** organise related inputs; labels sit to the left of their inputs and end with a colon.
-- **Access keys** on every label, input, button and menu item (`_` prefix in XAML), unique within a window. The exceptions are *OK* and *Cancel* in dialogues, a few controls on the
-  Unindexed Files tab, and the SQL Setup tab's two *Remove* buttons and its Tables *Add...* and *Edit...* buttons, for which no letter is free (§11).
+- **Access keys** on every label, input, button and menu item (`_` prefix in XAML), unique within a window. The exceptions are *OK* and *Cancel* in dialogues, and a few controls on
+  the Unindexed Files tab for which no letter is free (§11).
 - **Command buttons** are 75 × 23 minimum, laid out horizontally; the action comes first, the escape after it (*Start* then *Stop*, *OK* then *Cancel*, *Overwrite*
   then *Cancel*).
 - **Ellipsis (`...`)** only on a command that needs more input before it completes (e.g. *Browse...*). A command that acts immediately — including opening a file in
@@ -1391,18 +1391,17 @@ Concurrency mechanism and degree; UI refresh interval; exact window dimensions; 
 
 Settled by the build (milestone 1), with no change in behaviour (milestone 4's additions are marked):
 
-- **Access keys (the letter map, re-checked across the whole window in Epic 3's milestone 1):** a letter is unique within the window, which is the menu bar, the Project Settings
-  group and the selected tab (the Missing Files and Unindexed Files tabs each use `Y` for their first control, as they are never shown together). Each dialogue is a window of its
-  own, and the *File* items mirror the letters of the Start, Stop and View Report buttons. Menu bar: *File* `F` and *Help* `H`; *File* items *Open project...* `P`, *Close project*
-  `C`, *Start* `A`, *Stop* `O`, *View Report* `V`, *Exit* `X`; *Help* items *Help Topics* `H` and *About File Auditor* `A`. Project Settings group: *Save project settings* `G`. SQL
-  Setup tab: the *Server* list `S`, the *Table* list `T`, the Databases *Add...* `D` and *Edit...* `I`; the two *Remove* buttons and the Tables *Add...* and *Edit...* carry none,
-  because every letter of their labels (`R`, `E`, `M`, `O`, `V`, `A`, `D`, `I`, `T`) is already taken in the window. Missing Files tab: *Report empty (zero-byte) files as missing*
-  `Y`, then the Report group (on both direction tabs) *Use a custom report location and file name* `U`, *Project folder* `J`, *Sample* `M`, the Project Stage *Final* `N`, *Interim*
-  `R`, the Audit Stage *Final* `L`, *Location* `C`, *Browse...* `B`, *File name* `E`, then the Audit group *View Report* `V`, *Start* `A` and *Stop* `O`. Unindexed Files tab: *File
-  types* `Y` and *Exclude* `X` (below), the Report and Audit letters above. Database dialogue: *Server* `S`, *Database* `D`. Table dialogue: *Table* `T`, *Path column* `P`, *ID
-  column* `I`. The *OK* and *Cancel* buttons in message dialogues carry no access keys, as with Win9x message boxes (Enter and Esc); a message dialogue's other buttons carry one
-  where the command is named (*Create Folder* `C`, *Overwrite* `O`, *Continue* `C`, *View Report* `V`, *Remove* `R`, *Untick* `U`, *Yes* `Y` and *No* `N`). No scope holds a letter
-  twice.
+- **Access keys (the letter map, re-checked across the whole window in Epic 3's milestone 1):** a letter is unique among the controls that are on screen together: the menu bar, the
+  Project Settings group and the selected tab. The two direction tabs reuse letters (both use `Y`, for instance), because only one tab is ever shown. Each dialogue is a scope of
+  its own, and a menu's items answer only while that menu is open, so the items may share a letter with a control (`C`, `X`, `H`, `A`). Menu bar: *File* `F` and *Help* `H`; *File*
+  items *Open project...* `P`, *Close project* `C`, *Start* `A`, *Stop* `O`, *View Report* `V`, *Exit* `X`; *Help* items *Help Topics* `H` and *About File Auditor* `A`. Project
+  Settings group: *Save project settings* `G`. SQL Setup tab: the *Server* list `S` and the *Table* list `T`; Databases *Add...* `D`, *Edit...* `I` and *Remove* `R`; Tables
+  *Add...* `A`, *Edit...* `E` and *Remove* `M`. Missing Files tab: *Report empty (zero-byte) files as missing* `Y`, then the Report group (on both direction tabs) *Use a custom
+  report location and file name* `U`, *Project folder* `J`, *Sample* `M`, the Project Stage *Final* `N`, *Interim* `R`, the Audit Stage *Final* `L`, *Location* `C`, *Browse...*
+  `B`, *File name* `E`, then the Audit group *View Report* `V`, *Start* `A` and *Stop* `O`. Unindexed Files tab: *File types* `Y` and *Exclude* `X` (below), the Report and Audit
+  letters above. Database dialogue: *Server* `S`, *Database* `D`. Table dialogue: *Table* `T`, *Path column* `P`, *ID column* `I`. The *OK* and *Cancel* buttons in message
+  dialogues carry no access keys, as with Win9x message boxes (Enter and Esc); a message dialogue's other buttons carry one where the command is named (*Create Folder* `C`,
+  *Overwrite* `O`, *Continue* `C`, *View Report* `V`, *Remove* `R`, *Untick* `U`, *Yes* `Y`, *No* `N`, *Report Folder* `R`, *Original File* `O` and *Skip Save* `S`).
 - **Default button:** *Start* is the window's default button, so Enter starts an audit.
 - **Dialogues:** every message dialogue uses the custom `MessageDialogueWindow` (a `ClassicWindow` with icon, message and right-aligned buttons), because Classic.Avalonia's
   own message box cannot take custom button text. The one editing dialogue, `FileTypesDialogueWindow` (milestone 4), is a `ClassicWindow` of its own with the same conventions:
