@@ -106,9 +106,10 @@ the GitHub repository is the user's call, outside this design).
 
 ## 5. The main window
 
-A single, **fixed-size** window: 640 × 561 pixels (outer), not resizable, no maximise button; minimise and close only. Classic.Avalonia supplies the Win9x chrome. The height is the
-minimum the Missing Files tab needs with nothing clipped and no dead space, measured at the current display scale (milestone 4.1, re-measured in milestone 5, in Epic 2's milestone
-1 and in Epic 3's milestone 1); it must be re-measured whenever a group on that tab, or above the tabs, changes. The tab control fills the window's star row (§5.2a), so the size is
+A single, **fixed-size** window: 640 × 472 pixels (outer), not resizable, no maximise button; minimise and close only. Classic.Avalonia supplies the Win9x chrome. The height is the
+minimum the SQL Setup tab needs with no scroll bar and no dead space, measured at the current display scale (milestone 4.1, re-measured in milestone 5, in Epic 2's milestone 1 and
+in Epic 3's milestone 1, where the measure moved from the Missing Files tab to the SQL Setup tab); it must be re-measured whenever a group on that tab, or above the tabs, changes.
+The tab control fills the window's star row (§5.2a), so the size is
 the same on all three tabs and switching tabs never moves the window's edges. Tab order runs top to bottom, left to right.
 
 The window holds three tabs, in this order (a standard Win9x tab control): **SQL Setup**, where the user lists the databases and the file index tables the audits read (§5.1), and
@@ -147,7 +148,7 @@ Audit Stage, and the last two predate the tab control, the per-direction report 
 them predate milestone 4's final layout (the Database and File Index Table groups side by side, the fixed tab height, the compact Unindexed tab and the File Types dialogue) and
 milestone 4.1's (the Project Settings group, disabled rather than hidden custom-location options, the right-hand *Include subfolders* column and the fixed height) and milestone 5's
 (the three-column statistics and the 651-pixel height) and Epic 2's milestone 1 (the four-row statistics of §5.4 and the 668-pixel height), and the three older ones also predate
-Epic 3's milestone 1 (the SQL Setup tab in place of the Database and File Index Table groups, and the 561-pixel height). They are kept as historical references, not refreshed. The
+Epic 3's milestone 1 (the SQL Setup tab in place of the Database and File Index Table groups, and the 472-pixel height). They are kept as historical references, not refreshed. The
 approved mock-up of the Audit group's statistics is [`row-accounting-stats.html`](../UserInterfaceDesign/Mockups/row-accounting-stats.html). The XAML and this section are the
 contract.
 
@@ -229,7 +230,7 @@ The diagram shows the Missing Files tab with the Report group in its built state
 ```
 
 With *Use a custom report location and file name* ticked, the Report group keeps its Project folder row and both stage groups visible but disabled on either tab (§5.3).
-The Unindexed Files tab's content scrolls vertically when it is taller than the tab (§5.2b).
+The content of both direction tabs scrolls vertically when it is taller than the tab (§5.2a, §5.2b).
 
 ### 5.1 SQL Setup tab
 
@@ -326,9 +327,9 @@ following its content, centred on the main window, no maximise, with **OK** (the
 ### 5.2a Tab control and Options group
 
 - A standard Win9x **tab control** sits below the Project Settings group, one tab for the SQL Setup (§5.1) and one per audit direction: **SQL Setup**, **Missing Files** and
-  **Unindexed Files**, in that order. It fills the window's remaining (star) row, so its height is whatever the fixed 561-pixel window leaves (§5), which is the Missing Files tab's
-  content height; the window does not change size when the tab changes. The SQL Setup tab fits that height, and the Unindexed Files tab is taller, so each of their contents sits in
-  a scroll viewer that scrolls vertically when needed and never horizontally. The selected tab is not saved; the window opens on the first tab, SQL Setup, and *Open project...* and
+  **Unindexed Files**, in that order. It fills the window's remaining (star) row, so its height is whatever the fixed 472-pixel window leaves (§5), which is the SQL Setup tab's
+  content height; the window does not change size when the tab changes. The Missing Files and Unindexed Files tabs are taller, so they scroll. Each tab's content sits in a scroll
+  viewer that scrolls vertically when needed and never horizontally. The selected tab is not saved; the window opens on the first tab, SQL Setup, and *Open project...* and
   *Close project* select it again. Switching tabs is allowed while an audit runs.
 - The Missing Files tab holds, top to bottom: an **Options** group, the **Report** group (§5.3) and the **Audit** group (§5.4).
 - **Options** holds **Report empty (zero-byte) files as missing**: checkbox, checked by default. When ticked, an existing file of length 0 counts as *missing (empty)*. It applies
@@ -1296,7 +1297,7 @@ so ordinary builds and `dotnet run` are unchanged.
   display is clamped to 36,000,000 seconds. The recent rate sits in parentheses after the whole-run Files/second, not after a middot (Win9x convention). The Missing figures have
   two bases (checked over wall time; processed over checking time, the rate behind Remaining) and the Unindexed recent rate runs on a scan clock that starts with the walk, so the
   index load does not use up its warm-up. `N (0)` after a stall is shown as it is. The statistics became three columns on both tabs, which took the Audit group from four rows to
-  three and the window from 668 to 651 pixels high (it was 668 again since Epic 2's milestone 1, which added a fourth row, and is 561 since Epic 3's milestone 1). The Unindexed
+  three and the window from 668 to 651 pixels high (it was 668 again since Epic 2's milestone 1, which added a fourth row, and is 472 since Epic 3's milestone 1). The Unindexed
   columns (Total files and Indexed; Unindexed and Unverified; Elapsed and Files/second) followed the user's Missing layout by analogy (regrouped in Epic 2's milestone 2, below).
   `Esc` was not changed.
 
@@ -1384,7 +1385,8 @@ warning's remembered column keeping its key (§6.1); *Open project...* and *Clos
 Decided while building (the milestone's ledger, [`milestone-1-ledger.md`](../Ledgers/Epic-3-Team-Feedback/milestone-1-ledger.md), records each with what it costs if wrong): the
 access-key letters (§11); the Tables group's header being a `TextBlock`, so an underscore in a name shows literally; the two lists being focusable and handing their focus to a row
 (§5.1); *Edit* changing the row in place, with the dialogue compared against every other row so that an unchanged edit is accepted; a double-click editing only on a row; the
-message of an empty list at Start (§6.1); the dialogues' widths of 400 and 440 pixels with their height following their content; and the window's 561-pixel height (§11).
+message of an empty list at Start (§6.1); the dialogues' widths of 400 and 440 pixels with their height following their content; and the window's 472-pixel height, set by
+the SQL Setup tab with the Missing Files tab scrolling (§5, §11).
 
 ## 11. Left to the builder
 
@@ -1409,13 +1411,11 @@ Settled by the build (milestone 1), with no change in behaviour (milestone 4's a
   modal, fixed-size, centred on its owner, buttons along the bottom right.
 - **Number and time formatting in the report:** counts are formatted `N0` with the invariant culture, so reports diff identically on any machine; elapsed time is shown in
   total hours (at least two digits), not rolled over into days.
-- **Window size (milestone 4, revised in 4.1, 5, Epic 2's 1 and Epic 3's 1):** the window is 640 × 561 pixels (outer), measured at 100 % display scale and the current theme (651 in
-  milestone 5, which cut the Audit group from four rows to three; 668 from Epic 2's milestone 1, which added the fourth row until Epic 3's milestone 1 removed the top row of two
-  groups). The Database and File Index Table row took about 107 pixels: the File Index Table group, the taller of the two, was three 23-pixel input rows with two 6-pixel gaps (81),
-  the group's 4-pixel inner margin on both sides (8) and 2-pixel outer margin on both sides (4), its header and borders (about 14) and the 2-pixel spacing under the row, which
-  comes to 109. The running app, in the 668-pixel window on the Missing Files tab, had the Audit group's bottom edge about 116 pixels above the bottom of the tab's content area;
-  about 9 of those pixels are the usual inset and the other 107 were dead space, and the two figures agree within the 4-pixel tolerance, so 668 − 107 = 561. The tab control fills
-  the remaining row. The SQL Setup tab ends about 210 pixels above the tab's bottom, so it fits without scrolling, and the Unindexed tab scrolls as before.
+- **Window size (milestone 4, revised in 4.1, 5, Epic 2's 1 and Epic 3's 1):** the window is 640 × 472 pixels (outer), measured at 100 % display scale and the current theme (651 in
+  milestone 5, which cut the Audit group from four rows to three; 668 from Epic 2's milestone 1, which added the fourth row, until Epic 3's milestone 1 removed the top row of two
+  groups). Epic 3's milestone 1 first sized the window to the Missing Files tab (561), then, at the user's request, to the SQL Setup tab, with the Missing Files tab scrolling
+  like the Unindexed one. 472 was found in the running app: at 471 the SQL Setup tab shows its scroll bar, at 472 it does not, and its summary line sits just above the tab's
+  bottom edge. The tab control fills the remaining row.
 - Access keys of the Unindexed tab and the dialogues: on the Unindexed tab, *File t_ypes:* is `Y` and *E_xclude:* is `X`; *Add...*, *Remove*, both *Edit...* buttons and the *Group
   file types by* radios carry none, because every letter is taken. In the File Types dialogue *New*, *Edit*, *Delete* and *Clear* (milestone 4.1) and *Reset* are `N`, `E`, `D`, `L`
   and `R`, and *OK* and *Cancel* carry none. In the Project Settings group the checkbox's access key is `G`; its label no longer says *with the report*, which the status message

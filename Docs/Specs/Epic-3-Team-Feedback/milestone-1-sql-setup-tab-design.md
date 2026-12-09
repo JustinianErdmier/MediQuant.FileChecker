@@ -69,6 +69,8 @@ The approved mock-up is [`sql-setup-tab.html`](../../UserInterfaceDesign/Mockups
 - **The window's height** stays set by the Missing Files tab (the user's): it is re-measured once the top row is gone, as the minimum the Missing Files tab needs with nothing
   clipped and no dead space, so the window gets shorter. The width stays 640. The SQL Setup tab, like the Unindexed Files tab, sits in a scroll viewer that scrolls vertically
   when its content is taller than the tab and never horizontally; with the sizes below it is expected to fit without scrolling.
+  **Revised after review (the user's):** the height is instead set by the SQL Setup tab, as the minimum it needs with no scroll bar (472), and the Missing Files tab sits in a
+  scroll viewer like the other two, scrolling vertically to reach its Audit group.
 
 ### 3.2 The SQL Setup tab
 

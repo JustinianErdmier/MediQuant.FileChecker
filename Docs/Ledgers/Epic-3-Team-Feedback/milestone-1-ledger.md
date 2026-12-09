@@ -40,12 +40,16 @@ still outstanding and when to revisit it, the incidents, and what the GUI checks
 - **Task 4 — an empty database list.** The brief's checks all iterate the list, so no databases would pass them all and reach the report checks with an empty target. Pre-flight
   now returns the fixed message `Add a database and a table on the SQL Setup tab.` (the final review replaced a first version that borrowed the empty-table error from
   `QueryBuilder.Build`; SDD §6.1 matches). Cost if wrong: the wording for a project with no databases differs from what milestones 2 and 3 want; one string.
-- **Task 5 — the window is 561 pixels high** (`Height` and `d:DesignHeight`), 107 below the 668 of `main`. The controller measured the running app at 100 % display scale on the
-  Missing Files tab: the Audit group's bottom border 116 pixels above the bottom of the tab's content area, and about 107 pixels of dead space with the top row gone. The XAML
-  arithmetic: the File Index Table group (the taller of the two removed groups) was three input rows with two 6-pixel gaps, an 8-pixel inner margin and a 4-pixel outer margin, a
-  header and borders of about 14 and the 2-pixel row spacing, about 109 with a 23-pixel text box. The two agree within 4 pixels, so 561 it is. The controller's screenshots at 561
-  showed the Missing Files tab snug (no dead space, nothing clipped), the Unindexed Files tab scrolling and the SQL Setup tab fitting. Cost if wrong: a few pixels of clipping or
-  dead space; one number in two places.
+- **After the PR opened — the window is 472 pixels high, set by the SQL Setup tab (the user's request).** The Missing Files tab now sits in a scroll viewer like the other two
+  and scrolls to its Audit group. The controller found 472 in the running app: at 471 the SQL Setup tab shows its scroll bar, at 472 it does not and its summary line sits just
+  above the tab's bottom edge. The Missing Files tab scrolled to *View Report*, *Start* and *Stop*, and the Unindexed tab scrolls as before. This replaces the Task 5 height below.
+  Cost if wrong: a few pixels; one number in two places.
+- **Task 5 — the window is 561 pixels high (SUPERSEDED, see above)** (`Height` and `d:DesignHeight`), 107 below the 668 of `main`. The controller
+  measured the running app at 100 % display scale on the Missing Files tab: the Audit group's bottom border 116 pixels above the bottom of the tab's content area, and about
+  107 pixels of dead space with the top row gone. The XAML arithmetic: the File Index Table group (the taller of the two removed groups) was three input rows with two 6-pixel
+  gaps, an 8-pixel inner margin and a 4-pixel outer margin, a header and borders of about 14 and the 2-pixel row spacing, about 109 with a 23-pixel text box. The two agree
+  within 4 pixels, so 561 it is. The controller's screenshots at 561 showed the Missing Files tab snug (no dead space, nothing clipped), the Unindexed Files tab scrolling and the
+  SQL Setup tab fitting. Cost if wrong: a few pixels of clipping or dead space; one number in two places.
 - **Task 5 — access-key scope (the controller's ruling, replacing the first pass).** A key is unique among the controls on screen together: the menu bar, the Project Settings
   group and the selected tab. The direction tabs reuse letters because one tab is shown at a time; each menu's items answer only while that menu is open; each dialogue is its own
   scope. Under it R, E, M and A are free on SQL Setup, so the four buttons that had no key got one: Databases *Remove* `_Remove` (R), Tables *Add...* `_Add...` (A), *Edit...*

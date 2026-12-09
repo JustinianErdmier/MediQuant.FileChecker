@@ -8,13 +8,13 @@
                xmlns:tabs="clr-namespace:FileAuditor.Views.Tabs"
                mc:Ignorable="d"
                d:DesignWidth="640"
-               d:DesignHeight="561"
+               d:DesignHeight="472"
                x:Class="FileAuditor.Views.Main.MainWindow"
                x:DataType="vm:MainWindowViewModel"
                Title="File Auditor"
                Icon="avares://FileAuditor/Assets/FileAuditor.png"
                Width="640"
-               Height="561"
+               Height="472"
                CanResize="False"
                WindowStartupLocation="CenterScreen">
     <Design.DataContext>
