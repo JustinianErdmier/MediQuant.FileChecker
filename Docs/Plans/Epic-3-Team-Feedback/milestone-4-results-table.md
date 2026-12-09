@@ -113,10 +113,10 @@ Expected on screen: Total files 25,014, Distinct 25,008, Duplicates 1, Skipped 1
   - `static IReadOnlyList<DatabaseResults> ResultRows.Build(AuditReport report)`.
   - `static Task<ErrorOr<Success>> ResultsTableWriter.WriteAsync(DatabaseResults results, CancellationToken cancellationToken)`.
 
-- [ ] **Step 1: Create the ledger** with the headings Rulings, Verification, Plan defects, Outstanding and Incidents, and register it in the `.slnx` after the milestone 3 ledger.
-- [ ] **Step 2: Keep a `NULL` ID as `NULL`.** `AuditedTable.EmptyPathIds` becomes `IReadOnlyList<string?>?`, and `AuditRunner` collects `row.Id` as it is. `ReportBuilder` treats a
+- [x] **Step 1: Create the ledger** with the headings Rulings, Verification, Plan defects, Outstanding and Incidents, and register it in the `.slnx` after the milestone 3 ledger.
+- [x] **Step 2: Keep a `NULL` ID as `NULL`.** `AuditedTable.EmptyPathIds` becomes `IReadOnlyList<string?>?`, and `AuditRunner` collects `row.Id` as it is. `ReportBuilder` treats a
   null as `string.Empty` where it sorts and writes the IDs, so the report does not change.
-- [ ] **Step 3: Build the rows in `ResultRows.Build`.**
+- [x] **Step 3: Build the rows in `ResultRows.Build`.**
   1. One `DatabaseResults` per database with at least one row, databases in run order, and each database's rows table by table in run order. Two entries are the same database when
      their server and database, trimmed, match ignoring case.
   2. For each table: one row per `report.Problems` entry of that table; then, when `EmptyPathIds` is not null, one row per ID in it, with a null `FilePath` and the outcome
@@ -125,7 +125,7 @@ Expected on screen: Total files 25,014, Distinct 25,008, Duplicates 1, Skipped 1
   4. `AuditStage` is null when `report.Settings.UseCustomReportLocation`, else the report's own label: make `ReportFormat.StageLabel(AuditStages)` public.
   5. `Outcome` takes its group from `ReportBuilder.GroupTitle`, made public: `Missing — ` before the two Missing outcomes, `Unverified — ` before the rest.
   6. `SourceTable` is the target's table name, trimmed. `FileId` and `FilePath` are the values as read, with no flattening.
-- [ ] **Step 4: Write them in `ResultsTableWriter.WriteAsync`.** One connection and one transaction:
+- [x] **Step 4: Write them in `ResultsTableWriter.WriteAsync`.** One connection and one transaction:
   1. The spec's two creation statements, as one command in the transaction.
   2. The rows through one `SqlBulkCopy` in the same transaction, every column mapped by name and `ResultId` left to SQL Server. Send them as `DataTable`s of at most 10,000 rows,
      built one at a time so a very long list is never copied whole. The command and each batch time out after 120 seconds.
@@ -133,7 +133,7 @@ Expected on screen: Total files 25,014, Distinct 25,008, Duplicates 1, Skipped 1
 
   When the token is cancelled, throw `OperationCanceledException`, as `IndexTableReader` does, whatever exception SqlClient raised. Otherwise every exception but
   `OutOfMemoryException` returns `SqlErrors.QueryFailed(exception.Message)`: a results table of another shape surfaces as an `InvalidOperationException`.
-- [ ] **Step 5: Build clean and commit.** `feat(✨): write an audit's problem files to a results table`
+- [x] **Step 5: Build clean and commit.** `feat(✨): write an audit's problem files to a results table`
 
 ### Task 2: Save after the run, and show what failed
 

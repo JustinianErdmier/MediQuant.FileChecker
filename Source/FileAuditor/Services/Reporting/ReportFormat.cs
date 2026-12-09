@@ -160,7 +160,7 @@ public static class ReportFormat
     /// <summary>The report label of an audit stage.</summary>
     /// <param name="stage">The audit stage.</param>
     /// <returns>The label.</returns>
-    private static string StageLabel(AuditStages stage)
+    public static string StageLabel(AuditStages stage)
         => stage switch
         {
             AuditStages.Interim => "Interim",
