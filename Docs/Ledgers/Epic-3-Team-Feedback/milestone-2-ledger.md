@@ -21,6 +21,12 @@ in the plan, what is still outstanding and when to revisit it, and the incidents
 - **Task 2 — one table gets the `Tables:` block and the table-titled sections too.** The report's shape does not depend on how many tables the project has, as the spec says.
   Cost if wrong: a one-table report differs from the 2.0.0 form (`Server:` / `Database:` lines, untitled sections); reverting means a branch in the builder.
 - **Task 2 — `ReportWriter` already writes UTF-8 without a BOM.** Checked, not changed: the middle dot in the headings survives.
+- **Task 3 — the Unindexed direction stays on its first table.** Pre-flight passes `[IndexTarget.First(settings)]` for it, because its run reads only that table until milestone 3.
+  Cost if wrong: a varchar column on a second table would warn on the Missing tab only; milestone 3 changes the one argument.
+- **Task 3 — the several-column warning pads with spaces.** The dialogue's font is proportional, so the columns line up only roughly; the spaces are kept as the spec shows them.
+  Cost if wrong: a ragged table in the dialogue, never a wrong answer; a monospaced text control would fix it.
+- **Task 3 — a Cancel returns an all-null read list.** The Start is stopped, so the reads are unused; nothing depends on them.
+  Cost if wrong: none.
 
 ## Verification
 

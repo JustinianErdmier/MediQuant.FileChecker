@@ -47,10 +47,10 @@ public sealed class ProjectSettingsService
     public bool UntickConfirmed { get; set; }
 
     /// <summary>
-    ///     Gets or sets the key (server, database, table and path column, each trimmed and lower-cased) of the column whose varchar warning was answered Continue this session, or
-    ///     <see langword="null" /> when none was. It is never saved in the project file.
+    ///     Gets the keys (server, database, table and path column, each trimmed and lower-cased) of the columns whose varchar warning was answered Continue this session. It is
+    ///     never saved in the project file.
     /// </summary>
-    public string? VarcharConfirmedFor { get; set; }
+    public HashSet<string> VarcharConfirmed { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Loads a project settings file off the UI thread.</summary>
     /// <param name="filePath">The full path of the settings file.</param>
@@ -73,7 +73,7 @@ public sealed class ProjectSettingsService
         RedundantTypesConfirmed = false;
         OverlapConfirmed        = false;
         UntickConfirmed         = false;
-        VarcharConfirmedFor     = null;
+        VarcharConfirmed.Clear();
     }
 
     /// <summary>Records a successfully opened project.</summary>

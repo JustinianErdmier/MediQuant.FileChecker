@@ -13,8 +13,7 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
 
     /// <summary>
     ///     Runs the checks in order: the database list (empty databases, missing names, identifiers), the two reports' custom names, the Unindexed direction's folders and file
-    ///     types, custom file name, custom location form, report folder, existing report, then the varchar path column warning (last, and only while it is unanswered for the
-    ///     current column).
+    ///     types, custom file name, custom location form, report folder, existing report, then the varchar path column warning (last, and only for the columns not yet answered).
     /// </summary>
     /// <param name="settings">The settings to audit with.</param>
     /// <param name="direction">The audit direction, which decides the report file name.</param>
@@ -132,91 +131,147 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
             }
         }
 
-        // Last, so a Start that would fail for another reason never reaches the database.
-        (bool proceed, ErrorOr<(string TypeName, short MaxLength)?>? read) = await ConfirmVarcharAsync(settings);
+        // Last, so a Start that would fail for another reason never reaches the database. The Unindexed run reads only its first table, so only that one is looked up for it.
+        IReadOnlyList<IndexTarget> targets = direction is AuditDirections.Missing ? IndexTarget.All(settings) : [IndexTarget.First(settings)];
 
-        return proceed ? new PreflightResult(report, [read]) : null;
+        (bool proceed, ErrorOr<(string TypeName, short MaxLength)?>?[] reads) = await ConfirmVarcharAsync(targets);
+
+        return proceed ? new PreflightResult(report, reads) : null;
     }
 
     /// <summary>
-    ///     Warns before a <c>varchar</c> path column is audited, unless the warning was already answered Continue for this column. The column's type is read here, the one place
-    ///     pre-flight touches the database. A failed read shows nothing here: it is handed to the run, which reports it without connecting again.
+    ///     Warns once before <c>varchar</c> path columns are audited, listing every one whose warning was not already answered Continue. The types of the unanswered tables are
+    ///     read here, together, the one place pre-flight touches the database. A failed read shows nothing here: it is handed to the run, which reports it.
     /// </summary>
-    /// <param name="settings">The settings to audit with.</param>
+    /// <param name="targets">The tables the run will read, in order.</param>
     /// <returns>
-    ///     Whether to proceed (<see langword="false" /> only for Cancel), and the read's result for the run to use; <see langword="null" /> when no read was made or it did not
-    ///     finish (cancelled, or an exception), so the run reads the type itself.
+    ///     Whether to proceed (<see langword="false" /> only for Cancel), and per table (aligned with <paramref name="targets" />) the read's result for the run to use;
+    ///     <see langword="null" /> where no read was made or it did not finish (cancelled, or an exception), so the run reads that type itself.
     /// </returns>
-    private async Task<(bool Proceed, ErrorOr<(string TypeName, short MaxLength)?>? Read)> ConfirmVarcharAsync(AppSettings settings)
+    private async Task<(bool Proceed, ErrorOr<(string TypeName, short MaxLength)?>?[] Reads)> ConfirmVarcharAsync(IReadOnlyList<IndexTarget> targets)
     {
-        IndexTarget target = IndexTarget.First(settings);
-        string      key    = string.Join(separator: '\n', target.Server.Trim(), target.Database.Trim(), target.Table.Trim(), target.PathColumn.Trim())
-                           .ToLowerInvariant();
+        ErrorOr<(string TypeName, short MaxLength)?>?[] reads = new ErrorOr<(string TypeName, short MaxLength)?>?[targets.Count];
 
-        if (projectSettingsService.VarcharConfirmedFor == key)
+        // One timeout shared by every lookup, so tables on an unreachable server cost one wait together, not one each.
+        using CancellationTokenSource timeout = new(VarcharLookupTimeout);
+
+        Task[] lookups = new Task[targets.Count];
+
+        for (int index = 0; index < targets.Count; index++)
         {
-            return (true, null);
+            int          slot   = index;
+            IndexTarget  target = targets[index];
+
+            lookups[slot] = projectSettingsService.VarcharConfirmed.Contains(VarcharKey(target))
+                                ? Task.CompletedTask
+                                : Task.Run(async () => reads[slot] = await TryReadTypeAsync(target, timeout.Token));
         }
 
-        string                                       column = target.PathColumn.Trim();
-        ErrorOr<(string TypeName, short MaxLength)?> read;
-        (string TypeName, short MaxLength)           found;
+        await Task.WhenAll(lookups);
 
+        List<(IndexTarget Target, string Type)> warned = [];
+
+        for (int index = 0; index < targets.Count; index++)
+        {
+            // A failed read (an unreachable server, say) or a missing column goes to the run, which reports it exactly as before without connecting again.
+            if (reads[index] is not { IsError: false, Value: { } found })
+            {
+                continue;
+            }
+
+            ErrorOr<string?> typeCheck = PathColumnType.Check(targets[index].DisplayName, targets[index].PathColumn, found);
+
+            // Null is nvarchar; an error is a refused type, which the run reports.
+            if (!typeCheck.IsError
+                && typeCheck.Value is not null)
+            {
+                warned.Add((targets[index], PathColumnType.Format(found.TypeName, found.MaxLength)));
+            }
+        }
+
+        if (warned.Count is 0)
+        {
+            return (true, reads);
+        }
+
+        if (!await dialogues.ConfirmAsync(BuildVarcharMessage(warned), confirmText: "_Continue"))
+        {
+            return (false, new ErrorOr<(string TypeName, short MaxLength)?>?[targets.Count]);
+        }
+
+        foreach ((IndexTarget target, _) in warned)
+        {
+            projectSettingsService.VarcharConfirmed.Add(VarcharKey(target));
+        }
+
+        return (true, reads);
+    }
+
+    /// <summary>Reads one table's path column type. Its own failure or cancellation leaves it null, without touching the other tables' lookups.</summary>
+    /// <param name="target">The table.</param>
+    /// <param name="cancellationToken">The shared lookup timeout.</param>
+    /// <returns>The read's result; <see langword="null" /> when the names do not quote, or the read did not finish, so the run reads the type itself.</returns>
+    private static async Task<ErrorOr<(string TypeName, short MaxLength)?>?> TryReadTypeAsync(IndexTarget target, CancellationToken cancellationToken)
+    {
         try
         {
             ErrorOr<(string QuotedTable, string QuotedPathColumn)> quoted = QueryBuilder.QuoteTarget(target.Table, target.PathColumn);
 
             if (quoted.IsError)
             {
-                return (true, null);
+                return null;
             }
 
             // Off the UI thread: opening a connection does some work synchronously (name resolution, authentication) before its first await, as the runs also allow for. The
-            // lookup has no command timeout of its own, so a blocked one is cancelled here; the cancellation lands in the catch below, and the run then reads the type itself.
-            using CancellationTokenSource timeout = new(VarcharLookupTimeout);
-
-            read = await Task.Run(() => IndexTableReader.ReadPathColumnTypeAsync(ConnectionStrings.Build(target.Server, target.Database),
+            // lookup has no command timeout of its own, so a blocked one is cancelled by the timeout; the run then reads the type itself.
+            return await Task.Run(() => IndexTableReader.ReadPathColumnTypeAsync(ConnectionStrings.Build(target.Server, target.Database),
                                                                                  quoted.Value.QuotedTable,
                                                                                  quoted.Value.QuotedPathColumn,
-                                                                                 timeout.Token));
-
-            // A failed read (an unreachable server, say) or a missing column goes to the run, which reports it exactly as before without connecting again.
-            if (read.IsError
-                || read.Value is null)
-            {
-                return (true, read);
-            }
-
-            found = read.Value.Value;
-
-            ErrorOr<string?> typeCheck = PathColumnType.Check(target.DisplayName, target.PathColumn, found);
-
-            // Null is nvarchar; an error is a refused type, which the run reports.
-            if (typeCheck.IsError
-                || typeCheck.Value is null)
-            {
-                return (true, read);
-            }
+                                                                                 cancellationToken),
+                                  cancellationToken);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             // The run reads the type itself and reports any failure. A bug in this block is hidden here too, by design: the warning is a courtesy and must never stop a Start.
-            return (true, null);
+            return null;
         }
-
-        if (!await dialogues.ConfirmAsync($"The path column '{column}' is {PathColumnType.Format(found.TypeName, found.MaxLength)}.\n"
-                                          + "The File Auditor prefers an nvarchar column. A varchar column may have changed some characters in its paths when they were stored. "
-                                          + "See \"varchar Path Columns\" in the user guide.\n\nDo you want to continue?",
-                                          confirmText: "_Continue"))
-        {
-            return (false, null);
-        }
-
-        projectSettingsService.VarcharConfirmedFor = key;
-
-        return (true, read);
     }
 
+    /// <summary>Builds the varchar warning: today's text for one column, a table of columns for several.</summary>
+    /// <param name="warned">The tables with a varchar path column, and the column's type text.</param>
+    /// <returns>The message to confirm.</returns>
+    private static string BuildVarcharMessage(IReadOnlyList<(IndexTarget Target, string Type)> warned)
+    {
+        const string advice = "The File Auditor prefers {0}. A varchar column may have changed some characters in its paths when they were stored. "
+                              + "See \"varchar Path Columns\" in the user guide.";
+
+        if (warned.Count is 1)
+        {
+            return $"The path column '{warned[0].Target.PathColumn.Trim()}' is {warned[0].Type}.\n" + string.Format(advice, "an nvarchar column") + "\n\nDo you want to continue?";
+        }
+
+        int nameWidth   = warned.Max(item => item.Target.DisplayName.Length);
+        int columnWidth = warned.Max(item => item.Target.PathColumn.Trim().Length);
+
+        // The dialogue's font is proportional, so the padding lines the columns up only roughly.
+        IEnumerable<string> lines = warned.Select(item => item.Target.DisplayName.PadRight(nameWidth)
+                                                          + ReportFormat.ColumnGap
+                                                          + item.Target.PathColumn.Trim().PadRight(columnWidth)
+                                                          + ReportFormat.ColumnGap
+                                                          + item.Type);
+
+        return "The path columns of these tables are varchar:\n" + string.Join(separator: '\n', lines) + "\n\n" + string.Format(advice, "nvarchar columns")
+               + "\n\nDo you want to continue?";
+    }
+
+    /// <summary>Gets the key a table's varchar answer is remembered by: server, database, table and path column, each trimmed, lower-cased.</summary>
+    /// <param name="target">The table.</param>
+    /// <returns>The key.</returns>
+    private static string VarcharKey(IndexTarget target)
+    {
+        return string.Join(separator: '\n', target.Server.Trim(), target.Database.Trim(), target.Table.Trim(), target.PathColumn.Trim())
+                     .ToLowerInvariant();
+    }
     /// <summary>Checks the unindexed-files inputs: the folders first, then the two file type lists, then the three type warnings.</summary>
     /// <param name="settings">The settings to audit with.</param>
     /// <returns><see langword="true" /> when the audit may start; <see langword="false" /> when a check failed or the user declined (the user has been told).</returns>

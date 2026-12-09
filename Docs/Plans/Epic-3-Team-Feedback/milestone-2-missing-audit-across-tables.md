@@ -176,13 +176,13 @@ No behaviour changes yet beyond the error wording; this task gives the later tas
 - Produces: `ProjectSettingsService.VarcharConfirmed` (`HashSet<string>`, ordinal, replacing `VarcharConfirmedFor`; `Reset` clears it);
   `ConfirmVarcharAsync(IReadOnlyList<IndexTarget> targets)` returning `(bool Proceed, ErrorOr<(string TypeName, short MaxLength)?>?[] Reads)`, `Reads` aligned with `targets`.
 
-- [ ] **Step 1: Choose the tables.** In `RunAsync`, the Missing direction passes `IndexTarget.All(settings)`; the Unindexed direction passes `[IndexTarget.First(settings)]` until
+- [x] **Step 1: Choose the tables.** In `RunAsync`, the Missing direction passes `IndexTarget.All(settings)`; the Unindexed direction passes `[IndexTarget.First(settings)]` until
   milestone 3, because its run reads only that table (record the ruling). Pre-flight's result list is the returned `Reads`.
-- [ ] **Step 2: Look up every unanswered table at once.** A table's key is today's (server, database, table and path column, trimmed, joined by `\n`, lower-cased); a table whose
+- [x] **Step 2: Look up every unanswered table at once.** A table's key is today's (server, database, table and path column, trimmed, joined by `\n`, lower-cased); a table whose
   key is in `VarcharConfirmed`, or whose names do not quote, gets no read (null). The others are read concurrently, each on `Task.Run` as today, under one
   `CancellationTokenSource(VarcharLookupTimeout)` shared by all; `await Task.WhenAll`. Each read is wrapped so that its own exception (not `OutOfMemoryException`) or cancellation
   makes its entry null without touching the others. A read that is an error, a missing column, `nvarchar` or a refused type keeps its result for the run and warns nothing.
-- [ ] **Step 3: Warn once for the varchar tables.** None → proceed. One → today's message, word for word. Several → the several-column text from Global Constraints, the display
+- [x] **Step 3: Warn once for the varchar tables.** None → proceed. One → today's message, word for word. Several → the several-column text from Global Constraints, the display
   names padded to the longest, then `ColumnGap`, the column names padded to the longest, then `ColumnGap`, the type (`PathColumnType.Format`). The dialogue's font is
   proportional, so the padding lines up only roughly; keep the spaces (record the ruling). *Continue* adds every listed table's key to `VarcharConfirmed` and proceeds with the
   reads; *Cancel* returns `(false, …)`.
@@ -191,7 +191,7 @@ No behaviour changes yet beyond the error wording; this task gives the later tas
   column changed to `varchar(max)` (`ALTER TABLE dbo.IndexD ALTER COLUMN FilePath varchar(max)`): Start warns about IndexD alone with the one-column text. Close project, reopen
   it: the warning comes back. Then point both databases at an unreachable server (`10.255.255.1`) and time the Start: the wait before the run's own error is one lookup's wait,
   not two (Review Focus 4). Restore the project, close the app.
-- [ ] **Step 5: Build clean, record the results in the ledger, and commit.** `feat(✨): warn about every varchar path column before the Missing Files audit`
+- [x] **Step 5: Build clean, record the results in the ledger, and commit.** `feat(✨): warn about every varchar path column before the Missing Files audit`
 
 ### Task 4: The SDD
 
