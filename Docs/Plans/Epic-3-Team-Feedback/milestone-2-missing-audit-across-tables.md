@@ -186,7 +186,7 @@ No behaviour changes yet beyond the error wording; this task gives the later tas
   names padded to the longest, then `ColumnGap`, the column names padded to the longest, then `ColumnGap`, the type (`PathColumnType.Format`). The dialogue's font is
   proportional, so the padding lines up only roughly; keep the spaces (record the ruling). *Continue* adds every listed table's key to `VarcharConfirmed` and proceeds with the
   reads; *Cancel* returns `(false, …)`.
-- [ ] **Step 4: Verify.** With the fixture, `ALTER TABLE dbo.IndexC ALTER COLUMN ScanPath varchar(400)` in `FileAuditorM2B`, then Start on Missing Files: one warning listing
+- [x] **Step 4: Verify.** With the fixture, `ALTER TABLE dbo.IndexC ALTER COLUMN ScanPath varchar(400)` in `FileAuditorM2B`, then Start on Missing Files: one warning listing
   IndexB and IndexC with their columns and `varchar(400)`; *Cancel* stops the Start; Start again, *Continue* runs the audit; Start again: no warning. Add IndexD back with its
   column changed to `varchar(max)` (`ALTER TABLE dbo.IndexD ALTER COLUMN FilePath varchar(max)`): Start warns about IndexD alone with the one-column text. Close project, reopen
   it: the warning comes back. Then point both databases at an unreachable server (`10.255.255.1`) and time the Start: the wait before the run's own error is one lookup's wait,
@@ -199,11 +199,11 @@ No behaviour changes yet beyond the error wording; this task gives the later tas
 - Modify: `Docs/Specs/1-file-auditor-master-design.md`, `Docs/Plans/Epic-3-Team-Feedback/milestone-2-missing-audit-across-tables.md` (ticks),
   `Docs/Ledgers/Epic-3-Team-Feedback/milestone-2-ledger.md`
 
-- [ ] **Step 1: Amend the SDD** as the spec's §8 lists: §5.4 (the statistics are the run's totals over every table), §5.5 (the `Checking files (table i of n)...` status), §6.1
+- [x] **Step 1: Amend the SDD** as the spec's §8 lists: §5.4 (the statistics are the run's totals over every table), §5.5 (the `Checking files (table i of n)...` status), §6.1
   step 4 (the warning over several columns, concurrent lookups under one 30-second limit, one remembered answer per column, the Unindexed direction still on its first table), §6.2
   (the sequence: every type, then every count, then the tables in order; the key with its table; the errors naming the table), §6.4 (stop and failure over several tables), §7
   (the `Tables:` block, the per-table sections, the display name, with the spec's examples), §9 (`IndexTarget.All` and `DisplayName`, `AuditedTable`, `CheckResult.TableIndex`, the
   per-table `PathColumnTypes`; the stopgap now serves only the Unindexed audit) and §10 (this milestone's decisions, the user's and Claude's marked apart, from the spec and the
   ledger's rulings). Remove any SDD text that still says the Missing Files audit reads only the first table.
-- [ ] **Step 2: Check the wrap** of every changed Markdown file with PowerShell `[string].Length` (≤ 180, tables and fenced blocks exempt).
-- [ ] **Step 3: Commit.** `docs(📝): record the Missing Files audit across tables in the design`
+- [x] **Step 2: Check the wrap** of every changed Markdown file with PowerShell `[string].Length` (≤ 180, tables and fenced blocks exempt).
+- [x] **Step 3: Commit.** `docs(📝): record the Missing Files audit across tables in the design`

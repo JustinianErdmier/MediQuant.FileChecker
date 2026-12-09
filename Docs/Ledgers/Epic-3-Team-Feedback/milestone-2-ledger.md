@@ -27,12 +27,22 @@ in the plan, what is still outstanding and when to revisit it, and the incidents
   Cost if wrong: a ragged table in the dialogue, never a wrong answer; a monospaced text control would fix it.
 - **Task 3 — a Cancel returns an all-null read list.** The Start is stopped, so the reads are unused; nothing depends on them.
   Cost if wrong: none.
+- **Task 4 — the SDD's report example has three tables that add up.** Its Summary (124,500 / 98,200 / 24,750 / 97,820 / 260 / 120 (310) / 1,240) is the 2.0.0 example kept, and the
+  three tables' sections are split so the figures sum to it, with the second table having no ID column to show the no-ID-column line. Cost if wrong: an illustration only; nothing
+  else depends on its numbers.
 
 ## Verification
 
 - **Task 2, Steps 5 and 6** (run by the controller against the LocalDB fixture): the totals were Total files 11, Distinct 8, Duplicates 1, Found 4, Missing 4, Unverified `0 (2)`.
   The report layout matches the design, the middle dot included. IndexD's `char(50)` path column and then a `NoSuchColumn` column each gave the right error naming the table,
   and no report was written.
+- **Task 3, Step 4** (run by the controller in the app, against the LocalDB fixture and the unreachable address):
+  - With two varchar tables, IndexB and IndexC, the warning listed both. Each entry wrapped onto two lines in the fixed-width message dialogue.
+  - *Cancel* stopped the Start. *Continue* ran the audit, and the totals were 11 / 8 / 1 / 4 / 4 (Total files, Distinct, Duplicates, Found, Missing). The next Start showed no
+    warning.
+  - A third varchar table, IndexD, `varchar(max)`, added through the Add Table dialogue: Start warned about it alone, with the one-column text.
+  - After *Close project* and reopening, the warning came back for all three tables.
+  - With all four tables pointed at an unreachable server (10.255.255.1), the run's error arrived 13–23 seconds after Start: one connection wait, not four.
 
 ## Plan defects
 
@@ -43,6 +53,10 @@ in the plan, what is still outstanding and when to revisit it, and the incidents
 ## Outstanding
 
 - **Before the milestone's PR:** drop the fixture databases `FileAuditorM2A` and `FileAuditorM2B` when verification ends (IndexD still exists in `FileAuditorM2A`).
+- **For the final review:**
+  - The one-column varchar text names only the column, not the table. The spec mandates it word for word, but with several tables the user cannot tell which table it means.
+  - The run's SQL error ("The audit could not read the file index table.") names no table.
+  - The several-column warning's entries wrap to two lines in the dialogue.
 
 ## Incidents
 

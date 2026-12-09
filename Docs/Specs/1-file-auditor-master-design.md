@@ -413,15 +413,16 @@ The Audit group sits at the bottom of its tab, below the Report group; each dire
   **Total files**, **Distinct**, **Duplicates** and **Checked** on the left; **Found**, **Missing**, **Unverified** and **Skipped** in the centre; **Elapsed**, **Remaining** and
   **Files/second** on the right (its fourth row is empty). Counts use thousands separators (`N0`, current culture); times are `hh:mm:ss`. Blank before the first run. The grid's
   columns are 74, 128, 68, 118, 82 and `*` pixels wide, so `9,999,999 (9,999,999)` fits in *Unverified*.
-    - The figures are those of §6.2's row kinds, counted as the rows stream in (no figure is known up front but the table's row count): T is the table's rows, D the different real
-      paths seen so far, E the empty-path rows read so far, S the skip-marker rows read so far, Dup the duplicate rows read so far and U the checked *Unverified* outcomes (E is not
-      part of U). **Total files** is T, the table's row count, known the moment counting ends (an instant `COUNT_BIG(*)`) and fixed for the run. **Distinct** is D, counted when a
+    - The figures are those of §6.2's row kinds, counted as the rows stream in (no figure is known up front but the row counts): T is the rows of every listed table together, D the
+      different real paths seen so far, E the empty-path rows read so far, S the skip-marker rows read so far, Dup the duplicate rows read so far and U the checked *Unverified*
+      outcomes (E is not part of U). With several tables every figure is the run's total over all of them, and the window shows nothing per table (§6.2). **Total files** is T, the
+      sum of the tables' row counts, known the moment counting ends (an instant `COUNT_BIG(*)` per table) and fixed for the run. **Distinct** is D, counted when a
       new key enters the key set, so it never goes down; **Checked** trails it by the distinct rows queued or being checked (up to the channel's 10,000), and on screen *Distinct*
       is never shown below *Checked*, so one refresh never contradicts itself. **Duplicates** is Dup: each row whose path was already seen, one per row, so a path listed three
       times is one *Distinct* and two *Duplicates*. **Unverified** is `U`, or `U (E)` when E is above zero: the parenthesised rows are the empty-path rows, which are *Unverified*
       but never reach the checks (§6.3). **Skipped** is S. *Duplicates*, *Skipped* and the parenthesised E count rows and grow while the rows are read.
     - **Checked** is Found + Missing + U (each counter read once per refresh, so the three never disagree) and never includes skipped, empty-path or duplicate rows. **Found**
-      is the files that exist (and are not empty, when that option is on). When the run completes, Found + Missing + U = Checked = D and D + Dup + E + S = T. The table is assumed
+      is the files that exist (and are not empty, when that option is on). When the run completes, Found + Missing + U = Checked = D and D + Dup + E + S = T. The tables are assumed
       not to change during a run (§6.2), so *Total files* is never adjusted to match what was read.
     - **Files/second** is a whole number (`N0`, culture-aware thousands separators, rounded). Its first figure counts checked files only: the whole run's average, files checked
       divided by **Elapsed** (the span the window shows, counting included); it stays blank until at least one full second has elapsed. Once the 5-second warm-up of checking has
@@ -437,7 +438,7 @@ The Audit group sits at the bottom of its tab, below the Report group; each dire
       still nor jumps. When the handled count has been unchanged for about 1 second the display holds where it is (no countdown, no easing) instead of running on to zero, while
       the rate keeps decaying, so a long stall lets Remaining rise when work resumes. The shown value is clamped to 36,000,000 seconds (10,000 hours) so no stall can overflow the
       format. It reads `00:00:00` when the run ends.
-- A progress bar (the percentage of the table's rows T handled, by the same count as *Remaining*, so it stays accurate rather than pessimistic while duplicates are read). With
+- A progress bar (the percentage of the run's rows T handled, by the same count as *Remaining*, so it stays accurate rather than pessimistic while duplicates are read). With
   T = 0 the run still completes and the bar reads 100%.
 - A row of command buttons: **View Report** left-justified; **Start** then **Stop** right-justified. There is no Close button.
 
@@ -469,6 +470,8 @@ tab is selected, so switching tabs never hides a run. **Otherwise** it shows the
 **Start** is enabled, and `Enter the required details` while it is not. Once a run has ended, its result (`Completed`, `Stopped` or `Failed`) stays on that tab until its next run
 starts. Each tab keeps its own last result. On the SQL Setup tab, which has no audit, the message reads `Ready` while at least one table is listed under any database and `Enter the
 required details` while none is, and the percentage pane is empty; a run in progress still shows its own phase there.
+A Missing Files run over several tables reads `Checking files (table <i> of <n>)...` while it reads table <i>, so a long run shows where it is; with one table it reads `Checking
+files...`.
 
 ### 5.6 Menu bar
 
@@ -521,10 +524,11 @@ stop-and-exit question (§6.4).
 
 ## 6. Running an audit
 
-Until milestones 2 and 3 of Epic 3 make the audits cover every listed table, both audits run against **the first table of the first database that has one** (`IndexTarget.First`),
-as 2.0.0 ran against its one table, and their reports are unchanged. The other entries are saved and shown but not audited. The pre-flight checks of §6.1 still look at every entry.
+The Missing Files audit covers **every listed table** of every database, in list order, in one run (§6.2). The Unindexed Files audit still runs against **the first table of the
+first database that has one** (`IndexTarget.First`), as 2.0.0 ran against its one table, until milestone 3 of Epic 3 makes it cover every table too; its report is unchanged, and
+the other entries are saved and shown but not audited by it. The pre-flight checks of §6.1 look at every entry.
 
-### 6.1 Pre-flight checks (on Start, before touching the database, but for one type lookup)
+### 6.1 Pre-flight checks (on Start, before touching the database, but for the path column type lookups)
 
 1. Validate inputs (the database list's identifiers well formed, as below; custom File name has no invalid file-name characters). With the built location, the Project folder must
    be a single folder name: not rooted, no `\` or `/`, not `.` or `..`, and no invalid file-name characters. Failure → error dialog, run does not start. With a custom location the
@@ -532,7 +536,7 @@ as 2.0.0 ran against its one table, and their reports are unchanged. The other e
    checks of §6.5.1 run after the identifier, Project folder and file-name checks above and before the rest of this step. The database list is checked before anything else in this
    step, and the first problem found is shown, in this order:
     - no database is listed: `Add a database and a table on the SQL Setup tab.` Start is disabled while no table is listed, so a Start that bypasses the button is the only way
-      here; milestones 2 and 3 may reword it;
+      here; milestone 3 may reword it;
     - a database that has no tables: `The database '<server>/<database>' has no tables. Add a table to it or remove it.`, naming the first such database in list order;
     - a database whose server or database name is empty (only a hand-edited project file can hold one, since the dialogue refuses it): `A database in the list has no server or no
       database name: '<server>/<database>'.`;
@@ -540,7 +544,8 @@ as 2.0.0 ran against its one table, and their reports are unchanged. The other e
       example `'<text>' is not a valid table or column name.`, a blank line, then the lines `Database: <server>/<database>` and `Table: <table>`, so the message names the entry it
       concerns. The names shown are trimmed. Server and database names are checked only for being filled in, as 2.0.0 did, and a wrong one is reported by the connection when the
       run connects.
-   Every entry of the list is checked, though until milestones 2 and 3 only the first table of the first database that has one is audited (§6).
+   Every entry of the list is checked, since the Missing Files audit reads every table and the Unindexed Files audit, until milestone 3, reads the first table of the first database
+   that has one (§6).
 2. Report folder:
     - *Built location* and the folder does not exist → **error dialog**; the run does not start.
     - *Custom location* and the folder does not exist → **warning dialog** with **Create Folder** and **Cancel**. Create Folder tries to create it (failure → error dialog,
@@ -550,18 +555,34 @@ as 2.0.0 ran against its one table, and their reports are unchanged. The other e
 3. Report file already exists (either mode):
     - if it is read-only → **error dialog**, run does not start;
     - otherwise → **warning dialog** with **Overwrite** and **Cancel**.
-4. **varchar path column warning** (both tabs), the last check, so a Start that would fail for another reason never reaches the database. Unless the answer is already remembered
-   for the current column, the path column's type is read with the lookup the runs use (`IndexTableReader.ReadPathColumnTypeAsync` on the quoted names, then
-   `PathColumnType.Check`); this lookup is the one place pre-flight touches the database. When the column is `varchar`, a **warning dialogue** (*Continue*, access key `C`, and
-   *Cancel*) says: `The path column '<column>' is <type>.` / `The File Auditor prefers an nvarchar column. A varchar column may have changed some characters in its paths when they
-   were stored. See "varchar Path Columns" in the user guide.` / a blank line / `Do you want to continue?`. `<column>` is the name as typed (trimmed) and `<type>` is
-   `varchar(<n>)` or `varchar(max)` (`PathColumnType.Format`, as in the refusal of §6.2). *Cancel* stops the Start: no run, no report, nothing saved. For an `nvarchar` column, a
-   refused type, a missing column or table, any SQL error, any exception except out-of-memory, or a lookup that takes longer than 30 seconds (`VarcharLookupTimeout`; the lookup
-   is then abandoned), nothing is shown and the Start goes on. Whatever the lookup returned (a type, not found, or a SQL error) is handed to the run (`PreflightResult`,
-   `AuditRequest.PathColumnType`), which uses it instead of connecting again and reports a refusal or error exactly as before; so an unreachable server is waited for once. Only
-   an abandoned lookup, an exception, or a remembered answer (no lookup) leaves the run to read the type itself. *Continue* is remembered for the column (server, database,
-   table and path column, each trimmed and compared ignoring case) until *Close project*, *Open project...* or a fresh launch; a different column asks again, and while it is
-   remembered no lookup is made. It is never saved in the project file.
+4. **varchar path column warning** (both tabs), the last check, so a Start that would fail for another reason never reaches the database. It looks at every table for the Missing
+   Files audit and, until milestone 3, only at the first table (`IndexTarget.First`) for the Unindexed one, which reads no other. For each such table whose answer is not already
+   remembered (below), the path column's type is read with the lookup the runs use (`IndexTableReader.ReadPathColumnTypeAsync` on the quoted names, then `PathColumnType.Check`);
+   these lookups are the one place pre-flight touches the database. They run concurrently, and the 30-second limit (`VarcharLookupTimeout`) applies to the whole set, so several
+   tables on an unreachable server are waited for once, not once each; a lookup that has not finished in time is abandoned, and its table is left to the run. When at least one
+   column is `varchar`, one **warning dialogue** (*Continue*, access key `C`, and *Cancel*) lists every such column. With one column it says: `The path column '<column>' is
+   <type>.` / `The File Auditor prefers an nvarchar column. A varchar column may have changed some characters in its paths when they were stored. See "varchar Path Columns" in the
+   user guide.` / a blank line / `Do you want to continue?`. With several it says:
+
+   ```text
+   The path columns of these tables are varchar:
+   KDCSQL15/InterimBJC_Soarian_DocStorage._DMS_Generic_Index   MQ_FullPath   varchar(400)
+   KDCSQL16/BJC_Scans.dbo._DMS_Scan_Index                      ScanPath      varchar(max)
+
+   The File Auditor prefers nvarchar columns. A varchar column may have changed some characters in its paths when they were stored. See "varchar Path Columns" in the user guide.
+
+   Do you want to continue?
+   ```
+
+   Each entry is the table's display name (§7), the path column as typed (trimmed) and its type, `varchar(<n>)` or `varchar(max)` (`PathColumnType.Format`, as in the refusal of
+   §6.2); the names and the columns are padded with spaces to the longest, so they line up only roughly in the dialogue's proportional font. *Cancel* stops the Start: no run, no
+   report, nothing saved. For an `nvarchar` column, a refused type, a missing column or table, any SQL error, any exception except out-of-memory, or a lookup that takes longer than
+   the limit, nothing is shown for that table and the Start goes on. Whatever a lookup returned (a type, not found, or a SQL error) is handed to the run for its own table
+   (`PreflightResult.PathColumnTypes` and `AuditRequest.PathColumnTypes`, one element per table of the run, in order), which uses it instead of connecting again and reports a
+   refusal or error exactly as before; so an unreachable server is waited for once. Only an abandoned lookup, an exception, or a remembered answer (no lookup) leaves the run to
+   read that table's type itself. *Continue* is remembered for every column listed, each by its own key (server, database, table and path column, each trimmed and compared ignoring
+   case), until *Close project*, *Open project...* or a fresh launch; a table added later, or a different column, is asked about on its own, and while a column is remembered no
+   lookup is made for it. It is never saved in the project file.
 5. Run the save rule (§8.2) for the project's settings. It may ask whether or where to save; *Cancel* on any of its prompts stops the run from starting.
 
 ### 6.2 Query
@@ -580,6 +601,15 @@ SQL does nothing else: no conversion, no `WHERE`, no `DISTINCT` and no parameter
 once, so checking starts as soon as counting ends, however long the table (milestone 6 measured the alternatives that classified or de-duplicated in SQL, §10). The path is read as
 it is, `NULL` as empty (`IndexTableReader.CountRowsAsync` and `ReadAsync`).
 
+**The sequence over several tables.** The run takes every table of every database in list order (`IndexTarget.All`), each with its own two statements built from its names (its path
+column, and its ID column when it has one). Under `Counting files...` it first reads the path column type of every table, in list order (the check below; pre-flight's answer is
+used where it made one), so a bad later table fails the run in seconds rather than after the earlier tables were checked; then it runs `COUNT_BIG(*)` on every table, and T is their
+sum, fixed for the run, so the progress bar and *Remaining* cover the whole run from the start. Then the tables are streamed one after the other, in list order, through the one
+bounded channel to the one set of checks, so the checker's root cache and its cache of unreachable directories (§6.3) are shared by every table and a missing drive or a dead share
+is probed once for the run. The status reads `Checking files...` with one table and `Checking files (table <i> of <n>)...` with several. Stop and failure are those of the run as a
+whole (§6.4). A path listed in two tables is two rows, each *Distinct* in its own table, checked and reported under both; the second check costs at most one file lookup, from the
+caches. The sums below hold over the run, every table together.
+
 **The row kinds.** Every row of the table is exactly one of:
 
 | Kind              | Rule                                                                                                  | Symbol |
@@ -589,9 +619,10 @@ it is, `NULL` as empty (`IndexTableReader.CountRowsAsync` and `ReadAsync`).
 | First of its kind | Neither of the above, and the first row of its distinct path (or path and ID pair, with an ID column) | D      |
 | Duplicate         | Neither of the above, and not the first row of its distinct path (or pair)                            | Dup    |
 
-T (the table's rows) = D + Dup + E + S. Of the D distinct real paths, each lands in Found, Missing or Unverified (U, the checked *Unverified* outcomes; E is not part of U), so on a
-completed run **Found + Missing + U = Checked = D** and **D + Dup + E + S = T**. On a stopped run **Not checked** is T − (Checked + Dup + E + S), the rows never read plus the
-distinct rows read but not checked, so **Checked + Dup + E + S + Not checked = T**; D is then the distinct paths found before the stop, and Not checked is never below zero.
+T (the rows of every table, summed) = D + Dup + E + S. Of the D distinct real paths, each lands in Found, Missing or Unverified (U, the checked *Unverified* outcomes; E is not part
+of U), so on a completed run **Found + Missing + U = Checked = D** and **D + Dup + E + S = T**. On a stopped run **Not checked** is T − (Checked + Dup + E + S), the rows never read
+plus the distinct rows read but not checked, so **Checked + Dup + E + S + Not checked = T**; D is then the distinct paths found before the stop, and Not checked is never below
+zero. Each sum is over the run, every table together.
 
 **The classification is done in the app, row by row, in the order of the table above** (`AuditRunner`; the reader is the only thread that classifies, so the key set needs no lock).
 `SkipMarker.IsSkipped` first: a skip marker is *Skipped*, not checked and not de-duplicated. Then `string.IsNullOrWhiteSpace`: an empty path is *Unverified — Path is empty in the
@@ -600,7 +631,9 @@ set of keys seen so far (`PathKeySet`): already there is a *Duplicate*, not chec
 checked. Each counter moves the moment its row is read, which is what makes every figure on the screen live (§5.4).
 
 **The de-duplication key (`PathKeySet`).** The path with trailing spaces (U+0020 only) removed and upper-cased in the invariant culture (`ToUpperInvariant`), plus, with an ID
-column, the ID as read. The path's length and an ID flag are hashed ahead of the text, so the pair is unambiguous (`("a", "bc")` and `("ab", "c")` differ). The text is hashed to
+column, the ID as read. The table's position in the run, the path's length and an ID flag are hashed ahead of the text, so the key is unambiguous (`("a", "bc")` and `("ab", "c")`
+differ). The table is part of the key: the same path in two tables is *Distinct* once in each, and a row is a *Duplicate* only of an earlier row of its own table. The text is
+hashed to
 128 bits with MD5 (speed and even spread, not security; a collision is negligible at 128 bits) and only the hash is kept, about 48 MB per million keys. Case is ignored because
 Windows paths are case-insensitive, and so was 2.0.0's `DISTINCT` under the usual case-insensitive collations; trailing spaces are ignored because SQL Server's comparison ignores
 them and Windows strips them from a path. Nothing else is trimmed: a path with a leading space, or a trailing tab or other white space, is its own key and is checked (the checker
@@ -609,7 +642,8 @@ reports it, for example as *Invalid characters in path*), so no row with a probl
 column is expected to be **unique to its path** (one ID per file); the app does not check that, and an ID that varies across the rows of one path makes that path *Distinct* once
 per ID.
 
-**The path column must be `nvarchar` or `varchar`.** Before counting (or, for the unindexed audit, before loading the index) the app reads the path column's type with
+**The path column must be `nvarchar` or `varchar`.** Before counting (for the Missing Files audit, the type of every table before any table is counted; for the unindexed audit,
+before loading the index) the app reads the path column's type with
 `sp_describe_first_result_set` on a `SELECT` of the column alone, `SELECT TOP (0) [fa_t].<column> FROM <table> AS [fa_t];`, built from the same bracket-quoted names the audits use
 (so a schema, spaces or `]` in a name are found). The type is therefore read as the audits see it: permissions, synonyms (also to a table in another database) and views behave as
 they do for the audits' own statements. It is the column's *system* type (`system_type_name`; the user type name only for a user-defined CLR type, which is refused with its name)
@@ -628,24 +662,25 @@ equivalent where SQL Server has one (`Ł` → `L`) and to `?` otherwise. Nothing
 is reported by the Missing Files audit under *Unverified — Invalid characters in path* (§6.3), and never matches a file in the Unindexed Files audit. The rule is the same for both
 audits. The ID column is unrestricted and is still read as text. Two errors, both shown in the ordinary error dialogue, no report written, no row read (`PathColumnType.Check`):
 
-- `The path column '<column>' is <type>. The File Auditor expects an nvarchar or varchar column.` (`Sql.PathColumnUnsupported`). `<type>` is the system type in lower case, with
-  `(<n>)` for `char`, `binary` and `varbinary` (`n` is `max_length`) and for `nchar` (`n` is `max_length / 2`), `(max)` when `max_length` is -1, and the bare name for any other
-  type (`int`).
-- `The path column '<column>' was not found in the table '<table>'.` (`Sql.PathColumnNotFound`), with `<column>` and `<table>` as typed. It is given when the first error SQL
-  Server raises is 207 (invalid column name) or 208 (invalid object name); a table that cannot be found gives the same error.
+- `The path column '<column>' of '<table>' is <type>. The File Auditor expects an nvarchar or varchar column.` (`Sql.PathColumnUnsupported`). `<table>` is the table's display name
+  (`<server>/<database>.<table>`, §7). `<type>` is the system type in lower case, with `(<n>)` for `char`, `binary` and `varbinary` (`n` is `max_length`) and for `nchar` (`n` is
+  `max_length / 2`), `(max)` when `max_length` is -1, and the bare name for any other type (`int`).
+- `The path column '<column>' was not found in '<table>'.` (`Sql.PathColumnNotFound`), with `<column>` as typed and `<table>` the table's display name. It is given when the first
+  error SQL Server raises is 207 (invalid column name) or 208 (invalid object name); a table that cannot be found gives the same error.
 
 The lookup runs under each audit's existing first status (`Counting files...`, `Loading the index...`), with no status text of its own, and before the statements are built
 (they are built from its result). Stop during it behaves as Stop while counting or loading does (§6.4, §6.5.4): nothing is checked, so no report. Any other first error is
 `Sql.QueryFailed` with that error's message, as for any other statement: a missing permission on the table shows SQL Server's own error 229, not a "not found" message.
 (`sp_describe_first_result_set` raises the real error first and then a wrapper, 11501 or 11529, which is ignored.) A wrong table or path column is thus covered by the two errors
 above; only a bad ID column, which the lookup does not touch, fails later as a plain SQL error.
+With several tables the types are read in list order, and the first table whose column is refused or not found fails the run.
 
-**The table is assumed not to change during a run.** The count is taken once, before the rows are read; the app does not snapshot the table or reconcile the count with the rows it
+**The tables are assumed not to change during a run.** Each count is taken once, before any row is read; the app does not snapshot a table or reconcile its count with the rows it
 later streams. Changing the index table mid-audit is the user's responsibility, and the sums above hold only for a table that stays as it was counted; *Not checked* is the one
 figure that is clamped (it is never shown below zero).
 
 The count runs first (status `Counting files...`) so *Total files*, the progress and the remaining time can be shown. Command timeouts are long enough for large tables. The
-unindexed direction reads only the path column, in the query of §6.5.2, and is unchanged by row accounting.
+unindexed direction reads only the path column of its first table, in the query of §6.5.2, and is unchanged by row accounting.
 
 ### 6.3 Checking a file
 
@@ -700,19 +735,20 @@ long*, *Invalid characters in path*, *Path is empty in the index table*) never s
 This section describes the missing-files audit; §6.5.4 gives the unindexed audit's differences. Closing the window mid-run and the save rule behave the same for both.
 
 - The UI refreshes stats a few times per second. Everything but *Total files* is live (§5.4): the rows are read and classified while the files are checked, so *Distinct*,
-  *Duplicates*, *Skipped* and the parenthesised empty-path count grow as the stream advances. The progress bar and Remaining run over the table's rows T: a skipped, empty or
-  duplicate row is handled the moment it is read, a distinct row when its check ends. They are estimated from the recent rate of rows handled, whereas Files/second keeps its own
-  recent rate of distinct files checked (§5.4), so a burst of duplicates moves *Remaining* but not *Files/second*. With T = 0 (a table with no rows) the run completes, the bar
-  reads 100% and the report is written.
-- **Empty-path IDs.** With an ID column, the ID of each empty-path row is collected as the row is read and listed in the group *[Path is empty in the index table]* (§7). There is
-  no separate read and no status of its own. A stopped or part-way failed run lists the IDs read so far, which are the rows its counts reflect.
-- **Stop**: stops reading rows and checking files, then writes the report with `Result: Stopped by user`. Counts reflect what was read and checked so far; *Total files* is the
-  table's rows, and *Not checked* (§7) is what remains. Each tab's *Stop* button is enabled only on the running audit's tab; the menu item and Esc stop it from either tab (§5.8).
-  If Stop is pressed before the count has returned (during the type lookup or the count), no report is written and the status bar reads `Stopped`: nothing has been checked, so
-  there is nothing to report.
+  *Duplicates*, *Skipped* and the parenthesised empty-path count grow as the stream advances, across the tables in turn without restarting. The progress bar and Remaining run over
+  the rows T of every table together: a skipped, empty or duplicate row is handled the moment it is read, a distinct row when its check ends. They are estimated from the recent
+  rate of rows handled, whereas Files/second keeps its own recent rate of distinct files checked (§5.4), so a burst of duplicates moves *Remaining* but not *Files/second*. With T =
+  0 (no table has a row) the run completes, the bar reads 100% and the report is written.
+- **Empty-path IDs.** For a table with an ID column, the ID of each of its empty-path rows is collected as the row is read and listed in that table's group *[Path is empty in the
+  index table]* (§7). There is no separate read and no status of its own. A stopped or part-way failed run lists the IDs read so far, which are the rows its counts reflect.
+- **Stop**: stops reading rows and checking files, then writes the report with `Result: Stopped by user`. Counts reflect what was read and checked so far; *Total files* is the rows
+  of every table, and *Not checked* (§7) is what remains, the rows of the tables not yet reached included; the report still lists every table (§7). Each tab's *Stop* button is
+  enabled only on the running audit's tab; the menu item and Esc stop it from either tab (§5.8). If Stop is pressed before the counts have all returned (during a type lookup or a
+  count), no report is written and the status bar reads `Stopped`: nothing has been checked, so there is nothing to report.
 - **SQL failure** (connection, a bad ID column, timeout; a bad table or path column, or a path column that is neither `nvarchar` nor `varchar`, gets the errors of §6.2): error
-  dialog with the message. If no row had been handled when it failed, no report is written. If it fails mid-run, the report is written with `Result: Failed — <message>`, the counts
-  so far and the empty-path IDs read so far.
+  dialog with the message. A failure on any table ends the run, and the tables after it are not read. If no row had been handled when it failed (a failure while the types or counts
+  are read, or before any row of any table was handled), no report is written. If it fails mid-run, the report is written with `Result: Failed — <message>`, the counts so far and
+  the empty-path IDs read so far.
 - **Report write failure**: error dialog.
 - **What follows the run.** A run that **completes** shows the finished dialogue, with *The Missing Files audit has finished.*, a figures line `Missing: <m>    Unverified: <u>`
   (four spaces between the two, each value as the Audit group shows it at the end of the run, so *Unverified* keeps its bracket when the group shows one), then `The report was
@@ -844,9 +880,8 @@ Status `Checking files...`.
 
 ## 7. The report
 
-Plain text, UTF-8 without BOM, Windows (CRLF) line endings. Timestamps are local time (a person reads this). Within each group, files are sorted by path (ordinal,
-case-insensitive) so re-runs produce stable diffs. Each file line is `<IdColumn> <IdValue>   <Path>` when an ID column is set, otherwise just `<Path>`. Columns are aligned
-with spaces.
+Plain text, UTF-8 without BOM, Windows (CRLF) line endings. Timestamps are local time (a person reads this). Within each group, files are sorted by path (ordinal, case-insensitive)
+so re-runs produce stable diffs. Each file line is `<IdColumn> <IdValue>   <Path>` when its table has an ID column, otherwise just `<Path>`. Columns are aligned with spaces.
 
 This is the **missing-files** report (`FileAuditorMissingReport_<Audit Stage>.txt`); the unindexed-files report, titled *File Auditor Unindexed Report*, follows in §7.1.
 
@@ -854,11 +889,12 @@ This is the **missing-files** report (`FileAuditorMissingReport_<Audit Stage>.tx
 File Auditor Missing Report
 ===========================
 
-Server:          KDCSQL15
-Database:        InterimBJC_Soarian_DocStorage
-Table:           _DMS_Generic_Index
-Path column:     MQ_FullPath
-ID column:       doc_id
+Tables:          KDCSQL15/InterimBJC_Soarian_DocStorage._DMS_Generic_Index
+                   Path column: MQ_FullPath   ID column: doc_id
+                 KDCSQL15/InterimBJC_Soarian_DocStorage._DMS_Legacy_Index
+                   Path column: FullPath      ID column: (none)
+                 KDCSQL16/BJC_Scans.dbo._DMS_Scan_Index
+                   Path column: ScanPath      ID column: scan_id
 Empty files:     Reported as missing
 Project folder:  D12345
 Project stage:   Final
@@ -879,53 +915,79 @@ Missing:         260
 Unverified:      120 (310)
 Skipped:         1,240
 
-Missing Files (260)
--------------------
+Missing Files (200 · KDCSQL15/InterimBJC_Soarian_DocStorage._DMS_Generic_Index)
+-------------------------------------------------------------------------------
 [Empty (60)]
 doc_id 10871   \\fs01\docs\2019\05\10871.tif
 ...
 
-[Does not exist (200)]
+[Does not exist (140)]
 doc_id 10443   \\fs01\docs\2019\04\10443.pdf
 doc_id 10502   \\fs01\docs\2019\04\10502.pdf
 ...
 
-Unverified Files (430)
-----------------------
+Unverified Files (100 · KDCSQL15/InterimBJC_Soarian_DocStorage._DMS_Generic_Index)
+----------------------------------------------------------------------------------
 [Permission denied (100)]
 doc_id 22010   \\fs02\restricted\22010.pdf
 ...
 
+Missing Files (0 · KDCSQL15/InterimBJC_Soarian_DocStorage._DMS_Legacy_Index)
+----------------------------------------------------------------------------
+No missing files.
+
+Unverified Files (310 · KDCSQL15/InterimBJC_Soarian_DocStorage._DMS_Legacy_Index)
+---------------------------------------------------------------------------------
 [Path is empty in the index table (310)]
-doc_id 22011
-doc_id 22012
+Missing filepaths not listed because no ID column was specified
+
+Missing Files (60 · KDCSQL16/BJC_Scans.dbo._DMS_Scan_Index)
+-----------------------------------------------------------
+[Does not exist (60)]
+scan_id 5521   \\fs03\scans\2020\5521.tif
 ...
 
+Unverified Files (20 · KDCSQL16/BJC_Scans.dbo._DMS_Scan_Index)
+--------------------------------------------------------------
 [Other errors (20)]
-doc_id 22030   \\fs03\docs\22030.pdf   I/O error   The semaphore timeout period has expired.
+scan_id 5530   \\fs03\scans\2020\5530.tif   I/O error   The semaphore timeout period has expired.
 ...
 ```
 
-In the Summary, *Total files* is T, the table's rows; *Distinct* is D, the different real paths seen; *Duplicates* is the rows that repeated one; *Unverified* is U, with the
-empty-path rows E in parentheses when there are any. All mirror the screen (§5.4) and use `ReportFormat.Count` (`N0`, invariant culture).
+In the Summary, *Total files* is T, the rows of every table together; *Distinct* is D, the different real paths seen (a path listed in two tables counts once in each); *Duplicates*
+is the rows that repeated an earlier row of their own table; *Unverified* is U, with the empty-path rows E in parentheses when there are any. All are the run's totals, mirror the
+screen (§5.4) and use `ReportFormat.Count` (`N0`, invariant culture).
+
+**The `Tables:` block** has one entry per table of the run, in list order, each the table's display name, `<server>/<database>.<table>`, with the table exactly as the user typed it
+(with or without a schema, without added brackets; `IndexTarget.DisplayName`, each part trimmed), so the name matches the SQL Setup tab. The app looks up no default schema, so a
+schema shows only when one was typed. Each entry's second line, indented two spaces past the value column, reads `Path column: <column>` and `ID column: <column>`, or `ID column:
+(none)`, with the `ID column:` parts aligned across the entries. A table the run never reached is listed too.
+
+**The sections are repeated per table**, in list order: every table gets a *Missing Files* section and an *Unverified Files* section, even with no problems, so each table visibly
+reads *No missing files.* / *No unverified files.* by the rule below. A section's heading carries its table after the count, separated by a middle dot (`·`, U+00B7), as `Missing
+Files (<n> · <table>)`, and is underlined with hyphens as long as the heading. The heading is not wrapped in square brackets, which mark the groups inside a section. The same form
+is used with one table, so a report's shape does not depend on how many tables a project has. A path listed in two tables appears under both.
 
 Rules:
 
 - Group titles and their counts are wrapped in square brackets, each on its own line, with a blank line between groups.
 - A group with no files is omitted. A section with no groups reads `No missing files.` / `No unverified files.`
-- *[Path is empty in the index table]* is built from the empty-path count and IDs collected as the rows were read, not from the checks, so its count is the empty-path rows E read.
-  With an ID column set it holds one line per empty-path row (not per distinct ID, so the count matches the lines), `<IdColumn> <id>`, sorted as the other groups are; a stopped or
-  failed run lists the IDs read so far. Without an ID column it holds one line in place of the IDs and never blank lines: `Missing filepaths not listed because no ID column was
-  specified`.
-- `ID column:` reads `(none)` when not set. `Empty files:` reads `Reported as missing` or `Not reported`. The Project folder / stage lines are omitted when a custom location
-  is used.
+- *[Path is empty in the index table]* is per table, built from that table's empty-path count and IDs collected as the rows were read, not from the checks, so its count is the
+  empty-path rows E read from that table. With an ID column set on the table it holds one line per empty-path row (not per distinct ID, so the count matches the lines), `<IdColumn>
+  <id>`, sorted as the other groups are; a stopped or failed run lists the IDs read so far. Without an ID column on the table it holds one line in place of the IDs and never blank
+  lines: `Missing filepaths not listed because no ID column was specified`.
+- `ID column:` reads `(none)` for a table that has none. `Empty files:` reads `Reported as missing` or `Not reported`. The Project folder / stage lines are omitted when a custom
+  location is used.
 - Missing groups appear in the order *Empty*, *Does not exist*; Unverified groups in the order of the table in §6.3, *Other errors* last.
 - The Summary lines come in this order: `Total files:`, `Distinct:`, `Duplicates:`, `Found:`, `Missing:`, `Unverified:`, `Skipped:`, then `Not checked:` for a *Stopped by user* or
-  *Failed* result only. `Distinct:`, `Duplicates:` and `Skipped:` are always present (`0` when none). `Total files:` is T, the table's rows; `Unverified:` is `U`, or `U (E)` when E
-  is above zero (§5.4). Skipped rows are counted, never listed. `Not checked:` is T − (Found + Missing + U + Duplicates + E + Skipped), never below zero, so Found + Missing + U +
-  Duplicates + E + Skipped + Not checked = T (§6.2); the line is omitted for a completed run, where Found + Missing + U = Distinct and Distinct + Duplicates + E + Skipped = T.
-- The *Unverified Files* section's heading count is U + E, since it lists both the checked outcomes and the empty-path rows. There are no blank lines other than the one between
-  groups and sections.
+  *Failed* result only. `Distinct:`, `Duplicates:` and `Skipped:` are always present (`0` when none). `Total files:` is T, the rows of every table; `Unverified:` is `U`, or `U (E)`
+  when E is above zero (§5.4). Skipped rows are counted, never listed. `Not checked:` is T − (Found + Missing + U + Duplicates + E + Skipped), never below zero, so Found + Missing
+  + U + Duplicates + E + Skipped + Not checked = T (§6.2); the line is omitted for a completed run, where Found + Missing + U = Distinct and Distinct + Duplicates + E + Skipped =
+  T.
+- A table's *Missing Files* heading counts that table's missing files, and its *Unverified Files* heading counts that table's U + E, since the section lists both the checked
+  outcomes and the empty-path rows. There are no blank lines other than the one between groups and sections.
+- A *Stopped* or *Failed* report lists every table: a table never reached reads *No missing files.* and *No unverified files.*, which, as in 2.0.0, means "none found in what was
+  read"; the Summary's `Not checked:` line says how much was not read.
 
 ### 7.1 The unindexed report
 
@@ -1077,7 +1139,7 @@ shape, and the old keys are not written again. No other migration is done and no
     - *File read:* the project is reset as for *Close project*, the file's settings are loaded, and it becomes the project's file. The loaded settings are the baseline for "nothing
       has changed" (§8.2). The window title does not show the open project. The SQL Setup tab is selected, with the first database, if the list has one, selected.
 - **Close project** runs the save rule, then resets every input to its default (the Databases and Tables lists become empty), selects the SQL Setup tab, ticks the checkbox, forgets
-  the *No* answer, the untick-warning answer, the three file-type warning answers (§6.5.1), the varchar warning's remembered column (§6.1) and the open file, and clears both Audit
+  the *No* answer, the untick-warning answer, the three file-type warning answers (§6.5.1), the varchar warning's remembered columns (§6.1) and the open file, and clears both Audit
   groups' statistics and the last run's status (the status bar reads `Enter the required details`, §5.5). It is equivalent to relaunching the app.
 
 ### 8.2 The save rule
@@ -1165,9 +1227,12 @@ never drawn in XAML. Each image the app uses is listed as an `AvaloniaResource` 
   Stateless services are static classes (§12). Return `ErrorOr<T>` for expected failures.
 - `Models/` — plain data, with no behaviour worth a service. `Settings/` (`AppSettings`, the settings record with no nullable members; `ProjectFile`, `ProjectFileFolder`,
   `ProjectFileDatabase` and `ProjectFileTable`, the nullable JSON shape of §8; `DatabaseSettings` and `TableSettings`, a database and one of its tables; `ScanFolder`; and
-  `SavePointResult`), `Auditing/` (`IndexTarget`, the one table a run audits, picked by `IndexTarget.First`; `AuditQuery`, `PathQuery`, `IndexRow`, `RowCounts`, `CheckResult`,
-  `MappedOutcome`, `AuditRequest`, `PreflightResult`, `ScannedFile` and `UnverifiedFolder`), `Dialogues/` (`ProjectFilePick`, the *Open Project* picker's result) and `Reporting/`
-  (`AuditReport`, `UnindexedReport` and `ReportPath`).
+  `SavePointResult`), `Auditing/` (`IndexTarget`, one file index table with its `DisplayName`, `<server>/<database>.<table>`, which a run takes from `IndexTarget.All`, every table
+  in list order (the Missing Files audit), or from `IndexTarget.First`, the first table of the first database that has one, the stopgap the Unindexed audit keeps until milestone 3;
+  `AuditQuery`, `PathQuery`, `IndexRow`, `RowCounts`, `CheckResult`, which carries the position of its table in the run as `TableIndex`; `MappedOutcome`; `AuditRequest` and
+  `PreflightResult`, each with a `PathColumnTypes` list, element *i* the lookup of table *i* of the run; `ScannedFile` and `UnverifiedFolder`), `Dialogues/` (`ProjectFilePick`, the
+  *Open Project* picker's result) and `Reporting/` (`AuditReport`, which holds an `AuditedTable` for each table of the run, a table's target with its empty-path count and IDs;
+  `UnindexedReport` and `ReportPath`).
 - `Common/` — `GlobalUsings.cs`; `Constants/` (every enum, one file each, in a folder named for the area it serves and with a plural type name: `Auditing/` `AuditDirections`, the
   directions `Missing` and `Unindexed`, whose member names the report file names are tied to, and `CheckOutcomes`; `Dialogues/` `DialogueChoices`, `DialogueIcons` and
   `SetupFields`, the fields of the two SQL Setup dialogues; `Reporting/` `AuditResultKinds`; `Settings/` `ProjectStages` and `AuditStages`); `Errors/` (the custom `Error`
@@ -1379,14 +1444,42 @@ the window's height still set by the Missing Files tab (§5).
 
 Decided by Claude, for the user to check: the lists' columns, buttons, order of adding, four-row height, summary line and removal question (§5.1); the dialogues' checks, their
 order, the duplicate rule and the messages (§5.1a); a 2.0.0 file opened as one database holding one table, and its old keys ignored when `Databases` is present (§8); the error at
-Start for a database with no tables instead of a disabled Start (§5.8, §6.1); the first table of the first database as the stopgap until milestones 2 and 3 (§6); the varchar
-warning's remembered column keeping its key (§6.1); *Open project...* and *Close project* selecting the SQL Setup tab (§8.1); and the status-bar wording (§5.5).
+Start for a database with no tables instead of a disabled Start (§5.8, §6.1); the first table of the first database as the stopgap until milestones 2 and 3 (§6; milestone 2 ended
+it for the Missing Files audit, below); the varchar warning's remembered column keeping its key (§6.1); *Open project...* and *Close project* selecting the SQL Setup tab (§8.1);
+and the status-bar wording (§5.5).
 
 Decided while building (the milestone's ledger, [`milestone-1-ledger.md`](../Ledgers/Epic-3-Team-Feedback/milestone-1-ledger.md), records each with what it costs if wrong): the
 access-key letters (§11); the Tables group's header being a `TextBlock`, so an underscore in a name shows literally; the two lists being focusable and handing their focus to a row
 (§5.1); *Edit* changing the row in place, with the dialogue compared against every other row so that an unchanged edit is accepted; a double-click editing only on a row; the
 message of an empty list at Start (§6.1); the dialogues' widths of 400 and 440 pixels with their height following their content; and the window's 472-pixel height, set by
 the SQL Setup tab with the Missing Files tab scrolling (§5, §11).
+
+Epic 3, milestone 2 (the Missing Files audit across tables;
+[`milestone-2-missing-audit-across-tables-design.md`](Epic-3-Team-Feedback/milestone-2-missing-audit-across-tables-design.md) is its spec). One run now audits every table that the
+SQL Setup tab lists.
+
+Settled with the user: approach 1 of the three offered, one run that walks the tables in turn, chosen over a complete audit per table merged at the end (whose statistics, progress
+and *Remaining* would restart for each table, which would probe dead shares again, and which needs merging rules for Stop) and over reading every table at once (faster only for
+tables on different servers, and it interleaves the rows and complicates Stop and the counts); the statistics on screen stay the run's totals, so the window does not change (§5.4);
+the report's header names every table in a `Tables:` block, one entry per table with its path and ID columns beneath (§7); the Missing Files and Unverified Files sections repeat
+for each table, in list order, with the table named in the heading after the count and a middle dot, and the heading not wrapped in square brackets, which mark the groups inside a
+section; every table gets both sections, even with no problems, by the rule that either top-level group is included (§7); the table's name written `<server>/<database>.<table>`,
+after the user's example `server/database.schema.table`; and a path listed in two tables counted, checked and reported under each, which the user agreed to when the design was
+played back (§6.2).
+
+Decided by Claude, for the user to check: the type of every table is read, in list order, and then the rows of every table are counted, before any row is read, so a bad third table
+fails in seconds rather than after two tables were checked (§6.2); the status reads `Checking files (table <i> of <n>)...` with several tables (§5.5); the checker's root and
+unreachable-directory caches are shared by every table, so a missing drive or a dead share is probed once for the run (§6.2); the de-duplication key gains the table's position in
+the run (§6.2); a failure on any table ends the run, and a stopped or failed run writes a report that lists every table, a table never reached reading *No missing files.* and *No
+unverified files.* (§6.4, §7); the table's name is written as typed, with no added brackets and no default schema looked up, and the same report form is used with one table, so its
+shape does not depend on the project (§7); the varchar warning's lookups run for every unanswered table at once under the one 30-second limit, so several tables on an unreachable
+server cost one wait, and one warning lists the several columns, each remembered by its own key (§6.1); and the errors of §6.2 name the table.
+
+Decided while building (the milestone's ledger, [`milestone-2-ledger.md`](../Ledgers/Epic-3-Team-Feedback/milestone-2-ledger.md), records each with what it costs if wrong): the
+Unindexed audit's two path column errors take the table's display name too; the Unindexed audit, which still audits its first table, has pre-flight look up only that table and
+reads the first element of the per-table types (§6.1, §9); a pre-flight list that is short, or has no element for a table, makes the run read that table's type itself; a table's
+empty-path ID list exists only when the table has an ID column, so the no-ID-column line follows the table's own settings (§7); the several-column warning pads its columns with
+spaces, which line up only roughly in the dialogue's proportional font; and a *Cancel* of the warning discards the reads, which the stopped Start does not use.
 
 ## 11. Left to the builder
 
