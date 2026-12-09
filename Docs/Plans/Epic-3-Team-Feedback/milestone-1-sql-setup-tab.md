@@ -190,13 +190,13 @@ can be verified before the new tab exists.
     commands `AddDatabase`, `EditDatabase`, `RemoveDatabase`, `AddTable`, `EditTable`, `RemoveTable` (`[ RelayCommand ]` on private methods); `ApplyTo(AppSettings) → AppSettings`;
     `Load(AppSettings)`. It raises `PropertyChanged(nameof(Databases))` on every change to either list or any row, which `MainWindowViewModel` treats as an input change.
 
-- [ ] **Step 1: Write the rows, `SetupStatus` and `SqlSetupTabViewModel`**, following `UnindexedFilesTabViewModel`'s pattern for watching a collection and its rows. Rules from the
+- [x] **Step 1: Write the rows, `SetupStatus` and `SqlSetupTabViewModel`**, following `UnindexedFilesTabViewModel`'s pattern for watching a collection and its rows. Rules from the
   spec §3.2: *Edit* and *Remove* need a selected row; the table commands also need a selected database; adding selects the new row; `Load` selects the first database (or none);
   `TablesHeader` is `Tables in <DisplayName>` with a database selected, else `Tables`; `SummaryText` as Global Constraints; `RemoveDatabase` asks `ConfirmAsync(<message>,
   confirmText: "_Remove")` only when the database has tables; removing a table or an empty database asks nothing; after a removal the selection is cleared. `ApplyTo` writes
   `Databases` from the rows in order.
 
-- [ ] **Step 2: Write `SqlSetupTabView`** inside a `ScrollViewer` (vertical `Auto`, horizontal `Disabled`), as the spec's §3 sketch and the mock-up: a `Databases` group and a
+- [x] **Step 2: Write `SqlSetupTabView`** inside a `ScrollViewer` (vertical `Auto`, horizontal `Disabled`), as the spec's §3 sketch and the mock-up: a `Databases` group and a
   `Tables` group (`Header="{Binding TablesHeader}"`), each a header row plus a `ListBox` beside a stack of *Add...*, *Edit...*, *Remove* (75 × 23, 6 px apart), using the Folders to
   Check list's technique (header `Grid` with a 16 px right margin, vertical scroll bar `Visible`, horizontal `Disabled`, `HorizontalContentAlignment="Stretch"`). Columns:
   Databases — *Server* 140 px, *Database* `*`; Tables — *Table* `*`, *Path column* 130 px, *ID column* 110 px. Each cell uses `TextTrimming="CharacterEllipsis"` and a tooltip of
@@ -204,7 +204,7 @@ can be verified before the new tab exists.
   whole view binds `IsEnabled` to the window's `IsEditable`, as the other tabs' groups do. Access keys: give the six buttons and the two groups' lists access keys where a letter
   is free in the window, none where none is; record the letters chosen in the ledger (they go into SDD §11 in Task 5).
 
-- [ ] **Step 3: Rewire the main window.**
+- [x] **Step 3: Rewire the main window.**
   - `MainWindow.axaml`: delete the Database / File Index Table row; the grid becomes `RowDefinitions="Auto,*"` (Project Settings, then the tab control); add
     `<TabItem Header="SQL Setup">` holding `tabs:SqlSetupTabView DataContext="{Binding SqlSetup}"` as the **first** tab. Stay at 100 lines or fewer.
   - `MainWindowViewModel`: remove `Database` and `FileIndexTable`; add `public SqlSetupTabViewModel SqlSetup { get; }` (constructed with `dialogues`, subscribed to
@@ -215,7 +215,7 @@ can be verified before the new tab exists.
     `Enter the required details`. `ProbeReportAsync` skips the probe (and clears `_reportExists`) when no direction is selected. Update the `ReportFor` remarks checklist.
   - Delete the four old group files.
 
-- [ ] **Step 4: Build.** 0 errors, no new warnings.
+- [x] **Step 4: Build.** 0 errors, no new warnings.
 
 - [ ] **Step 5: Drive the tab.** Run the app. It opens on *SQL Setup* with `No databases.` and `Enter the required details`. Then:
   - add two databases and two tables under the first, one with an ID column and one without; check each list, the header, the summary, the blank ID cell, the tooltips;
@@ -231,7 +231,7 @@ can be verified before the new tab exists.
   names that first table's server). If a run can be started, switch to SQL Setup during it: the status bar shows the run and Esc stops it (Review Focus 5); otherwise record in the
   ledger that this could not be exercised. Close the app.
 
-- [ ] **Step 7: Commit** `feat(✨): add the SQL Setup tab and remove the Database and File Index Table groups` with the created, modified and deleted files.
+- [x] **Step 7: Commit** `feat(✨): add the SQL Setup tab and remove the Database and File Index Table groups` with the created, modified and deleted files.
 
 ### Task 4: Pre-flight over the list
 
