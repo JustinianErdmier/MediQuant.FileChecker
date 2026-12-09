@@ -41,6 +41,9 @@
         <File Path="Docs/Plans/Epic-2-Audit-Optimisation/milestone-5-varchar-warning.md" />
         <File Path="Docs/Plans/Epic-2-Audit-Optimisation/milestone-6-streaming-missing-audit.md" />
     </Folder>
+    <Folder Name="/Docs/Plans/Epic-3-Team-Feedback/">
+        <File Path="Docs/Plans/Epic-3-Team-Feedback/milestone-1-sql-setup-tab.md" />
+    </Folder>
     <Folder Name="/Docs/Specs/">
         <File Path="Docs/Specs/1-file-auditor-master-design.md" />
     </Folder>
