@@ -944,6 +944,8 @@ is unchanged and still carries the statistics; the table carries only the proble
   The audit report was written and is complete.
   ```
 
+  A failure to build the rows, before any database is tried, shows the same way, as `The audit's results could not be saved:`, the error's message and the same last line.
+
   The opening line, each database's `<server>/<database>` with its message on the line beneath, and the closing line are separated by one blank line each. The error sound and the
   flash go with this dialogue, and the finished dialogue that follows has neither (§5), so each happens once. The message is the exception's own, whole: for a table whose columns
   differ, SqlClient says `The given ColumnName '...' does not match up with any column in data source`, with every missing column in the one name.
@@ -1650,9 +1652,10 @@ write access; and a failed write only showing its error, "simply display the err
 Decided by Claude, for the user to check: the rows are written only after a completed run, because the table has no *Result* column and rows of a partial run would read as a
 complete list (§6.6); they are written after the report and before the finished dialogue, under the status `Saving results...` (§5.5); database by database, in list order, one
 connection and one transaction each, so a database gets all of its rows or none, and a database without problem files is not connected to; the table and schema are created at write
-time, in the writing transaction, the schema too, and not in pre-flight, which would stop a valid audit from starting, so there is no connection or permission test before
+time, in the writing transaction, and not in pre-flight, which would stop a valid audit from starting, so there is no connection or permission test before
 the run, following the user's rule that write access is assumed; Stop and the close question stay live during the saving and cancel what is not yet written without
 changing the result; the failure dialogue lists every database that failed, comes before the finished dialogue and takes the sound and flash, once (§5,
+§6.4); the column types and the `ResultId` row number (§6.6); empty-path rows are rows only for a table with an ID column, since one with neither an ID nor a path cannot be
 followed up; the rows are added with `SqlBulkCopy`, which adds no package; and the choice not to pre-check the table's shape, so a table of another shape fails the write with its
 message.
 
