@@ -28,10 +28,11 @@ public sealed class DialogueService(Func<Window?> ownerProvider)
 
     /// <summary>Shows the dialogue for a run that finished, with the information sound and a flashing taskbar button when the application is not active.</summary>
     /// <param name="message">The message.</param>
+    /// <param name="requestAttention">Whether to play the sound and flash the taskbar button; <see langword="false" /> when an earlier dialogue of the run already did.</param>
     /// <returns><see langword="true" /> when the user chose View Report; <see langword="false" /> for OK or closing the dialogue.</returns>
-    public async Task<bool> ShowFinishedAsync(string message)
+    public async Task<bool> ShowFinishedAsync(string message, bool requestAttention)
     {
-        if (ownerProvider() is { } owner)
+        if (requestAttention && ownerProvider() is { } owner)
         {
             WindowAttention.Request(owner, DialogueIcons.Information);
         }

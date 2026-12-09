@@ -30,8 +30,8 @@ public abstract class AuditRun(AuditStatusBase audit)
 
     /// <summary>Runs the audit off the UI thread, so its continuations never queue behind the dispatcher.</summary>
     /// <param name="cancellationToken">Stops the run.</param>
-    /// <returns>The final status for the status bar, and an error message for a dialogue when the run failed.</returns>
-    public async Task<(string Status, string? Error)> ExecuteAsync(CancellationToken cancellationToken)
+    /// <returns>How the run ended: the final status for the status bar, an error message for a dialogue when the run failed, and any results-saving error.</returns>
+    public async Task<RunOutcome> ExecuteAsync(CancellationToken cancellationToken)
     {
         try
         {
@@ -45,34 +45,34 @@ public abstract class AuditRun(AuditStatusBase audit)
 
     /// <summary>Runs the audit and describes how it ended.</summary>
     /// <param name="cancellationToken">Stops the run.</param>
-    /// <returns>The final status and the error message, as <see cref="ExecuteAsync" /> returns them.</returns>
-    protected abstract Task<(string Status, string? Error)> RunAsync(CancellationToken cancellationToken);
+    /// <returns>How the run ended, as <see cref="ExecuteAsync" /> returns it.</returns>
+    protected abstract Task<RunOutcome> RunAsync(CancellationToken cancellationToken);
 
     /// <summary>Describes an audit that ended in an error.</summary>
     /// <param name="error">The first error returned.</param>
-    /// <returns>The final status and the message for the error dialogue (none when the user stopped the run before it began checking).</returns>
-    protected static (string Status, string? Error) DescribeError(Error error)
+    /// <returns>The outcome: the final status and the message for the error dialogue (none when the user stopped the run before it began checking).</returns>
+    protected static RunOutcome DescribeError(Error error)
     {
         if (error.Code is AuditErrors.StoppedBeforeCheckingCode)
         {
-            return ("Stopped", null);
+            return new RunOutcome("Stopped", null);
         }
 
         bool readFailed = error.Code is SqlErrors.QueryFailedCode or AuditErrors.ReadFailedCode;
 
-        return ("Failed", readFailed ? $"The audit could not read the file index table:\n\n{error.Description}" : error.Description);
+        return new RunOutcome("Failed", readFailed ? $"The audit could not read the file index table:\n\n{error.Description}" : error.Description);
     }
 
     /// <summary>Describes an audit that wrote its report.</summary>
     /// <param name="result">How the run ended.</param>
     /// <param name="failureMessage">The failure message, used when the run failed part-way.</param>
-    /// <returns>The final status and the message for the error dialogue (none unless the run failed).</returns>
-    protected static (string Status, string? Error) DescribeResult(AuditResultKinds result, string? failureMessage)
+    /// <returns>The outcome: the final status and the message for the error dialogue (none unless the run failed).</returns>
+    protected static RunOutcome DescribeResult(AuditResultKinds result, string? failureMessage)
         => result switch
         {
-            AuditResultKinds.Completed     => ("Completed", null),
-            AuditResultKinds.StoppedByUser => ("Stopped", null),
-            AuditResultKinds.Failed        => ("Failed", $"The audit failed part-way through:\n\n{failureMessage}\n\nThe report so far has been written."),
+            AuditResultKinds.Completed     => new RunOutcome("Completed", null),
+            AuditResultKinds.StoppedByUser => new RunOutcome("Stopped", null),
+            AuditResultKinds.Failed        => new RunOutcome("Failed", $"The audit failed part-way through:\n\n{failureMessage}\n\nThe report so far has been written."),
             var _                          => throw new UnreachableException()
         };
 }

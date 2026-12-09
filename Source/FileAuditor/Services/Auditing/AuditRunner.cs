@@ -109,9 +109,9 @@ public static class AuditRunner
         ConcurrentBag<CheckResult> problems = [];
 
         // Written by the reader only (one thread); read after the reader has finished. A table without an ID column has no list of IDs.
-        PathKeySet      seen            = new();
-        long[]          emptyPathCounts = new long[targets.Count];
-        List<string>?[] emptyPathIds    = [.. queries.Select(query => query.HasIdColumn ? new List<string>() : null)];
+        PathKeySet       seen            = new();
+        long[]           emptyPathCounts = new long[targets.Count];
+        List<string?>?[] emptyPathIds   = [.. queries.Select(query => query.HasIdColumn ? new List<string?>() : null)];
 
         Channel<(int TableIndex, IndexRow Row)> channel = Channel.CreateBounded<(int TableIndex, IndexRow Row)>(new BoundedChannelOptions(ChannelCapacity)
         {
@@ -281,7 +281,7 @@ public static class AuditRunner
     /// <param name="hasIdColumn">Whether the row's table has an ID column.</param>
     /// <param name="seen">The keys of the real paths seen so far, each hashed with its table.</param>
     /// <param name="emptyPathCounts">Receives the count of empty-path rows, one per table.</param>
-    /// <param name="emptyPathIds">Receives the ID of each empty-path row, one list per table; <see langword="null" /> for a table with no ID column.</param>
+    /// <param name="emptyPathIds">Receives each empty-path row's ID (<c>NULL</c> kept), one list per table; <see langword="null" /> without an ID column.</param>
     /// <param name="progress">Receives the counts.</param>
     /// <param name="writer">The channel that feeds the file checks.</param>
     /// <param name="cancellationToken">Stops the wait for room in the channel.</param>
@@ -291,7 +291,7 @@ public static class AuditRunner
                                       bool                                          hasIdColumn,
                                       PathKeySet                                    seen,
                                       long[]                                        emptyPathCounts,
-                                      List<string>?[]                               emptyPathIds,
+                                      List<string?>?[]                              emptyPathIds,
                                       AuditProgress                                 progress,
                                       ChannelWriter<(int TableIndex, IndexRow Row)> writer,
                                       CancellationToken                             cancellationToken)
@@ -308,7 +308,7 @@ public static class AuditRunner
             emptyPathCounts[tableIndex]++;
 
             emptyPathIds[tableIndex]
-                ?.Add(row.Id ?? string.Empty);
+                ?.Add(row.Id);
 
             progress.AddEmptyPath();
 

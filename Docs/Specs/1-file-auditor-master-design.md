@@ -1,6 +1,6 @@
 # File Auditor — Master Design
 
-**Date:** 2026-11-06 **Status:** Approved 2026-11-06; amended through milestone 4 (2026-11-08)
+**Date:** 2026-11-06 **Status:** Approved 2026-11-06; amended through Epic 3's milestone 4 (2026-12-09)
 
 ## 1. Intent
 
@@ -8,10 +8,14 @@ On almost every MediQuant project that has documents on disk, the team builds a 
 usually an ID). **File Auditor** confirms that every file the index table points to actually exists on disk, and writes a plain-text **report** that is committed to the
 project's version-control repository as a record of the audit.
 
-Milestone 4 adds the reverse question as a second **direction**: *is every file on disk in the index table?* The **unindexed files audit** walks one or more folders and reports
-every document whose full path is not in any index table's path column. With several index tables (the SQL Setup tab, §5.1), in several databases or on several servers, both
-directions cover every listed table and stay exact mirrors of each other: a file on disk is *indexed* when at least one table holds its path, and *unindexed* only when none does.
-The two directions share the window's inputs and the report location, each has its own tab (§5) and each writes its own report (§7).
+Epic 1's milestone 4 adds the reverse question as a second **direction**: *is every file on disk in the index table?* The **unindexed files audit** walks one or more
+folders and reports every document whose full path is not in any index table's path column. With several index tables (the SQL Setup tab, §5.1), in several databases or on
+several servers, both directions cover every listed table and stay exact mirrors of each other: a file on disk is *indexed* when at least one table holds its path, and
+*unindexed* only when none does. The two directions share the window's inputs and the report location, each has its own tab (§5) and each writes its own report (§7).
+
+Epic 3's milestone 4 gives the missing files direction a second output. After a completed run, every file the report lists as missing or unverified is also added, as a row, to a
+**results table**, `[_DMS_].[FileAuditResults]`, in the database its index table lives in, so the team can follow the problem files up where they work (§6.6). The report is still
+written and still carries the statistics; the table carries only the problem files. It is the first thing the app writes to SQL Server, which it otherwise only reads.
 
 File Auditor is a rewrite of the old WinForms .NET Framework tool *File Checker* (kept read-only under `OriginalSource/` for reference). The rewrite keeps the core job and
 changes almost everything around it:
@@ -37,6 +41,8 @@ changes almost everything around it:
   easy to act on many missing files at once — hence grouping by reason instead of a reason column.
 - **Two directions.** A project can go wrong both ways: an index row whose file is gone (*missing*), or a file on disk that nobody indexed (*unindexed*). Checking only the
   first leaves the second invisible, so the app answers both, from the same inputs, in one window.
+- **Problem files where the work is.** The report is a record, but the follow-up on missing and unverified files happens in the database. The team asked for those files as rows
+  there, so the Missing Files audit adds them to a results table in each audited database, and leaves the report as it was (§6.6).
 
 ## 2. Goals, non-goals, anti-goals
 
@@ -49,6 +55,8 @@ changes almost everything around it:
 - Look and behave like a native Windows 95/98 utility.
 - Find every file under chosen folders whose full path is not in the index table (milestone 4), at the scale of millions of files and rows, over network shares.
 - Let the user say which file types count, with wildcard extension patterns and a blacklist, and group the unindexed files in the report so they can be acted on in bulk.
+- Add the problem files of a completed Missing Files audit as rows to a results table, `[_DMS_].[FileAuditResults]`, in each audited database, creating the schema and table when
+  they are missing, with only ever rows added and one run's rows sharing one timestamp (§6.6).
 
 **Non-goals**
 
@@ -59,6 +67,9 @@ changes almost everything around it:
 - Automated tests. This is a small app; none are written.
 - Multi-project / layered architecture. Everything lives in one project.
 - Installers, auto-update, localisation.
+- The unindexed files audit's results in a table (a later milestone decides where an unindexed file belongs); found files, duplicates or the statistics in the results table, which
+  the report has; deleting, updating or de-duplicating earlier rows of the results table; an option to turn its writing off, since the app always assumes write access; a
+  connection or permission test before the run.
 
 **Anti-goals** (it would be a failure even if it technically worked)
 
@@ -71,6 +82,8 @@ changes almost everything around it:
 - Discovering after a long run that the report cannot be written.
 - Reporting a file as *unindexed* when it is indexed (a hash collision, a letter-case difference, or a stray space in the table), or silently skipping a folder that could
   not be read.
+- A failed write to the results table that makes a valid audit look failed: the report is already written and the audit was valid, so the error is only shown (§6.6).
+- Rows of a run in the results table that cannot be told apart from another run's, or rows from a partial run that read as a complete list (§6.6).
 
 ## 3. Technology
 
@@ -137,7 +150,8 @@ its values are shared (§5.3). The window opens on SQL Setup, so a new or closed
   as before. Both play a Windows sound (information for the finished dialogue, error for a failure), and when the main window is not active they also flash the caption and the
   taskbar button until the window comes to the foreground (`WindowAttention`, §9). The window is never activated or brought forward. Both Win32 calls are best effort: a failure
   is ignored and the dialogue still shows. A run the user stopped (even one whose result stays *Completed*, §6.4), a pre-flight error and a close mid-run show and sound nothing
-  new, unless the stopped run then fails (its error dialogue keeps the sound and the flash).
+  new, unless the stopped run then fails (its error dialogue keeps the sound and the flash). A completed Missing Files run whose results could not be saved to a database
+  shows that error dialogue first (§6.6), with the error sound and the flash; the finished dialogue then follows without a second sound or flash, so each happens once.
 - **No modern affordances** that Win9x lacked: no rounded corners, no flyouts, no toast notifications, no accent colours, no hamburger menus.
 
 Layout, top to bottom. The approved mock-ups are [`sql-setup-tab.html`](../UserInterfaceDesign/Mockups/sql-setup-tab.html), which shows the SQL Setup tab (Epic 3's milestone 1),
@@ -466,13 +480,14 @@ The Unindexed Files tab has its own group (headed *Audit*, `UnindexedAuditView`)
 ### 5.5 Status bar
 
 One status bar for the window, with two sunken panes: a message pane that fills the width (`Ready`, `Counting files...`, `Loading the index...`, `Checking files...`, `Writing
-report...`, `Completed`, `Stopped`, `Failed`) and a fixed-width percentage pane at the right edge. **While an audit runs**, the bar shows that run's phase and percentage whichever
-tab is selected, so switching tabs never hides a run. **Otherwise** it shows the selected tab's own state: with no run on that tab, the message reads `Ready` only while that
-tab's **Start** is enabled, and `Enter the required details` while it is not. Once a run has ended, its result (`Completed`, `Stopped` or `Failed`) stays on that tab until its next
-run starts. Each tab keeps its own last result. On the SQL Setup tab, which has no audit, the message reads `Ready` while at least one table is listed under any database and `Enter
-the required details` while none is, and the percentage pane is empty; a run in progress still shows its own phase there. A Missing Files run over several tables reads `Checking
-files (table <i> of <n>)...` while it reads table <i>, so a long run shows where it is; with one table it reads `Checking files...`. An Unindexed Files run reads `Loading the index
-(table <i> of <n>)...` while it reads the paths of table <i>, and `Loading the index...` with one table and while the tables' column types are checked.
+report...`, `Saving results...`, `Completed`, `Stopped`, `Failed`) and a fixed-width percentage pane at the right edge. **While an audit runs**, the bar shows that run's phase and
+percentage whichever tab is selected, so switching tabs never hides a run. **Otherwise** it shows the selected tab's own state: with no run on that tab, the message reads `Ready`
+only while that tab's **Start** is enabled, and `Enter the required details` while it is not. Once a run has ended, its result (`Completed`, `Stopped` or `Failed`) stays on that
+tab until its next run starts. Each tab keeps its own last result. On the SQL Setup tab, which has no audit, the message reads `Ready` while at least one table is listed under any
+database and `Enter the required details` while none is, and the percentage pane is empty; a run in progress still shows its own phase there. A Missing Files run over several
+tables reads `Checking files (table <i> of <n>)...` while it reads table <i>, so a long run shows where it is; with one table it reads `Checking files...`. An Unindexed Files run
+reads `Loading the index (table <i> of <n>)...` while it reads the paths of table <i>, and `Loading the index...` with one table and while the tables' column types are checked. A
+completed Missing Files run with problem files to save reads `Saving results...` after `Writing report...` and before its final `Completed` (§6.6); with none, the status skips it.
 
 ### 5.6 Menu bar
 
@@ -594,9 +609,10 @@ SELECT COUNT_BIG(*) FROM [schema].[table];
 SELECT <path> AS [Path], <id> AS [Id] FROM [schema].[table];
 ```
 
-SQL does nothing else: no conversion, no `WHERE`, no `DISTINCT` and no parameters, so it has nothing to classify. The count returns at once and the select streams its first row at
-once, so checking starts as soon as counting ends, however long the table (milestone 6 measured the alternatives that classified or de-duplicated in SQL, §10). The path is read as
-it is, `NULL` as empty (`IndexTableReader.CountRowsAsync` and `ReadAsync`).
+The audit's reads do nothing else: no conversion, no `WHERE`, no `DISTINCT` and no parameters, so SQL has nothing to classify. (They are the audit's own SQL; after a completed run
+the app also writes the results table, §6.6.) The count returns at once and the select streams its first row at once, so checking starts as soon as counting ends, however long the
+table (milestone 6 measured the alternatives that classified or de-duplicated in SQL, §10). The path is read as it is, `NULL` as empty (`IndexTableReader.CountRowsAsync` and
+`ReadAsync`).
 
 **The sequence over several tables.** The run takes every table of every database in list order (`IndexTarget.All`), each with its own two statements built from its names (its path
 column, and its ID column when it has one). Under `Counting files...` it first reads the path column type of every table, in list order (the check below; pre-flight's answer is
@@ -623,9 +639,10 @@ zero. Each sum is over the run, every table together.
 
 **The classification is done in the app, row by row, in the order of the table above** (`AuditRunner`; the reader is the only thread that classifies, so the key set needs no lock).
 `SkipMarker.IsSkipped` first: a skip marker is *Skipped*, not checked and not de-duplicated. Then `string.IsNullOrWhiteSpace`: an empty path is *Unverified — Path is empty in the
-index table*, not checked and not de-duplicated, and with an ID column its ID (`NULL` as the empty string) is kept for the report (§7). Otherwise the row's key is looked up in the
-set of keys seen so far (`PathKeySet`): already there is a *Duplicate*, not checked; new is *Distinct*, and the row goes to the checks. Skipped, empty and duplicate rows are never
-checked. Each counter moves the moment its row is read, which is what makes every figure on the screen live (§5.4).
+index table*, not checked and not de-duplicated, and with an ID column its ID is kept as read, a `NULL` staying `NULL`, for the report (§7), which lists it as blank, and for the
+results table (§6.6). Otherwise the row's key is looked up in the set of keys seen so far (`PathKeySet`): already there is a *Duplicate*, not checked; new is *Distinct*, and the
+row goes to the checks. Skipped, empty and duplicate rows are never checked. Each counter moves the moment its row is read, which is what makes every figure on the screen live
+(§5.4).
 
 **The de-duplication key (`PathKeySet`).** The path with trailing spaces (U+0020 only) removed and upper-cased in the invariant culture (`ToUpperInvariant`), plus, with an ID
 column, the ID as read. The table's position in the run, the path's length and an ID flag are hashed ahead of the text, so the key is unambiguous (`("a", "bc")` and `("ab", "c")`
@@ -745,17 +762,23 @@ This section describes the missing-files audit; §6.5.4 gives the unindexed audi
   <server>/<database>.<table>` (the report's `Result` line shows it on one line, the line break as a space). If no row had been handled when it failed (a failure while the types or
   counts are read, or before any row of any table was handled), no report is written. If it fails mid-run, the report is written with `Result: Failed — <message>`, the counts so
   far and the empty-path IDs read so far.
-- **Report write failure**: error dialog.
+- **Report write failure**: error dialog; nothing is saved to the results table.
+- **Saving the results.** A run that **completes** and has problem files saves them once its report is written (§6.6): under the status `Saving results...`, each database's rows go
+  to the results table of that database, one transaction each. The run's result stays *Completed* and the report stays as written, whatever happens to the table. **Stop**, or
+  *Yes* to the close question below, during the saving cancels the databases not yet written and rolls back the one being written; the result is still *Completed* and no error
+  is shown. A Stop that arrives before the saving starts (during `Writing report...`) also ends the run *Completed* and saves nothing, with no message. A failed write shows one
+  error dialogue, listing every database that failed, before the finished dialogue (below, §6.6). A run that is stopped or fails saves nothing.
 - **What follows the run.** A run that **completes** shows the finished dialogue, with *The Missing Files audit has finished.*, a figures line `Missing: <m>    Unverified: <u>`
   (four spaces between the two, each value as the Audit group shows it at the end of the run, so *Unverified* keeps its bracket when the group shows one), then `The report was
-  saved to:` and the report's full path. *View Report* opens the report the run wrote (the one captured at Start, not the selected tab's) through the same code as the Audit group's
-  *View Report*, including its error dialogue; *OK* closes the dialogue. A run that **fails** (a SQL failure or a report write failure; also a path column that is neither
-  `nvarchar` nor `varchar`, or not found, which the run refuses, §6.2) shows its error dialogue, now with the error sound and the flash. A run the user **stops**, before or after
-  checking began, shows nothing new, since they are at the window; that includes *Stop it and exit?* answered Yes (any stop request skips the finished dialogue). Pre-flight errors,
-  found before the run starts, get neither the sound nor the flash.
+  saved to:` and the report's full path. When the results could not be saved to one or more databases, the error dialogue of §6.6 comes first, with the error sound and the flash,
+  and the finished dialogue follows without them. *View Report* opens the report the run wrote (the one captured at Start, not the selected tab's) through the same code as the
+  Audit group's *View Report*, including its error dialogue; *OK* closes the dialogue. A run that **fails** (a SQL failure or a report write failure; also a path column that is
+  neither `nvarchar` nor `varchar`, or not found, which the run refuses, §6.2) shows its error dialogue, now with the error sound and the flash. A run the user **stops**, before or
+  after checking began, shows nothing new, since they are at the window; that includes *Stop it and exit?* answered Yes (any stop request skips the finished dialogue). Pre-flight
+  errors, found before the run starts, get neither the sound nor the flash.
 - **Closing the window mid-run**: a prompt, *"An audit is in progress. Stop it and exit?"*, with **Yes** and **No**. Yes stops the run, writes the report as `Stopped by user`, then
   exits; No carries on. File → Exit and Alt+F4 behave the same. If Yes is chosen before the counts have all returned, no report is written (as for Stop) and the application simply
-  exits.
+  exits. If it is chosen during `Saving results...`, the saving is stopped as §6.6 says and the application exits.
 - **Closing the window, in general**: every close, including one caused by the operating system logging off or shutting down, runs the save rule (§8.2) before the window
   goes. During a run the stop-and-exit prompt above comes first, and the save rule runs only if the answer is Yes. *Cancel* on any of the save rule's prompts keeps the
   window open.
@@ -880,6 +903,107 @@ Status `Checking files...`.
 - **What follows the run** is as in §6.4, with the first line `The Unindexed Files audit has finished.` and the figures line `Unindexed: <n>    Unverified: <u>` (four spaces
   between the two, each as the Audit group shows it at the end of the run). Stop, before or after the walk, shows nothing new; a failure gets the error sound and the flash.
 - **Closing the window mid-run** asks the question of §6.4; *Yes* stops the run as above (no report if the index was still loading) and exits.
+
+### 6.6 The results table
+
+The team follows the missing and unverified files up in the database, so after a completed Missing Files run each file the report lists is also added as a row to a table in the
+database its index table lives in (Epic 3's milestone 4; [`milestone-4-results-table-design.md`](Epic-3-Team-Feedback/milestone-4-results-table-design.md) is its spec). The report
+is unchanged and still carries the statistics; the table carries only the problem files. The Unindexed Files audit writes no table.
+
+**When the rows are written.**
+
+- **Only after a completed run.** The table has no *Result* column, so rows from a stopped or failed run could not be told apart from a complete run's, and a follow-up that works
+  from the latest timestamp would silently miss files. A stopped or failed run writes its report as before and nothing to the table; a run whose report could not be written
+  writes nothing to the table either.
+- **After the report is written** and before the finished dialogue (§6.4), under the status `Saving results...`. The status is set only when there is a row to write: a run with no
+  problem files connects to nothing and the status moves straight on. A Stop that arrives before the saving starts (during `Writing report...`) also ends the run `Completed` and
+  saves nothing, with no message.
+- **Database by database**, in list order, one connection and one transaction each, so a database gets all of its rows or none. A database whose tables have no problem files is not
+  connected to, and no table is created just to stay empty. Entries whose server and database match (trimmed, ignoring case) are one database, under the first spelling met, even
+  with other databases between them, so each database has one transaction.
+- **The table is created at write time**, not in pre-flight, because the app assumes write access and a write failure only shows an error, while a pre-flight check would stop a
+  valid audit from starting. In the transaction, before the rows, the schema and the table are created when missing (below), and the same command then takes an exclusive lock on
+  the table (`SELECT TOP (1) 1 FROM [_DMS_].[FileAuditResults] WITH (TABLOCKX, HOLDLOCK)`) that lasts until the transaction ends. A command's cancellation interrupts a wait for a
+  lock at once, whereas `SqlBulkCopy` checks its token only between rows, so without the lock a Stop would not be noticed for up to the 120-second timeout while the copy waits on
+  another session's lock. The price is that other sessions reading or writing the results table wait while a run's rows are written, and that another session with an open
+  transaction on the table can block the save until its 120-second timeout, where a plain insert would usually get through. The lock also means the app's login needs `SELECT` on
+  the table, not only `INSERT`.
+- **Stop, or *Yes* to the close question (§6.4), while the results are saved** cancels the databases not yet written, and the one being written rolls back; the databases already
+  written keep their rows. The result stays *Completed*, the report stays as written, and no dialogue is shown at all, so a database that had already failed is not reported either.
+  Saving is part of the run, so Stop stays enabled, as it is during `Writing report...`. Any exception raised while a Stop is pending counts as the Stop, the commit's included
+  (the commit alone is not cancellable), so a commit that fails at that instant reads as a Stop and not as a failure.
+- **A failed write** (connection, permission, an existing table of a different shape, a timeout) does not change the result or the report. Every database is tried, whatever
+  happened to the ones before it, and then one error dialogue lists each database that failed with the message SQL Server (or SqlClient) gave, before the finished dialogue:
+
+  ```text
+  The audit's results could not be saved to the results table of:
+
+  KDCSQL16/BJC_Scans
+  Cannot insert the value NULL into column 'FilePath' ...
+
+  The audit report was written and is complete.
+  ```
+
+  A failure to build the rows, before any database is tried, shows the same way, as `The audit's results could not be saved:`, the error's message and the same last line.
+
+  The opening line, each database's `<server>/<database>` with its message on the line beneath, and the closing line are separated by one blank line each. The error sound and the
+  flash go with this dialogue, and the finished dialogue that follows has neither (§5), so each happens once. The message is the exception's own, whole: for a table whose columns
+  differ, SqlClient says `The given ColumnName '...' does not match up with any column in data source`, with every missing column in the one name.
+- **The run's clock keeps running through the saving**, so the window's *Elapsed* can end later than the report's, which was written before the saving began, and its
+  *Files/second*, averaged over the longer time, can read lower, as they already could while `Writing report...`.
+
+**The table.** One table per audited database, in the `_DMS_` schema:
+
+```sql
+CREATE TABLE [_DMS_].[FileAuditResults]
+(
+    [ResultId]       bigint IDENTITY (1, 1) NOT NULL CONSTRAINT [PK_FileAuditResults] PRIMARY KEY,
+    [AuditedUtc]     datetimeoffset(0)      NOT NULL,
+    [AuditDirection] nvarchar(20)           NOT NULL,
+    [AuditStage]     nvarchar(20)           NULL,
+    [SourceTable]    nvarchar(300)          NOT NULL,
+    [FileId]         nvarchar(max)          NULL,
+    [FilePath]       nvarchar(max)          NULL,
+    [Outcome]        nvarchar(100)          NOT NULL
+);
+```
+
+| Column           | Holds                                                                                                                       |
+|------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `ResultId`       | A row number, so every row has a key                                                                                        |
+| `AuditedUtc`     | The run's start, the report's *Started* time, in UTC with offset `+00:00`, to the second; the same for every row of one run |
+| `AuditDirection` | `Missing Files` (a later direction would add its own name)                                                                  |
+| `AuditStage`     | `Interim` or `Final`, as the report's *Audit stage*; `NULL` with a custom report location, where the report has no stage    |
+| `SourceTable`    | The index table the row came from, as typed on the SQL Setup tab and trimmed                                                |
+| `FileId`         | The row's ID, as read; `NULL` when its table has no ID column or the ID is `NULL`                                           |
+| `FilePath`       | The path, as read; `NULL` for a row whose path is empty                                                                     |
+| `Outcome`        | The report group, as `Missing — Does not exist` or `Unverified — Permission denied`                                         |
+
+- **Types.** `datetimeoffset(0)` because the report's *Started* is shown to the second, so a row's timestamp matches its report exactly (the fraction of a second is cut off, never
+  rounded, as the report shows it; SQL Server would round it up); `nvarchar(max)` for the ID and the path, which are read as text of any length; `nvarchar(300)` holds the longest
+  `schema.table` SQL Server allows. *Unverified — Other errors* carries no system message; the report has it.
+- **Creation.** The schema and the table are created when missing, in the writing transaction, and an existing table is used as it is, never altered. One whose columns differ fails
+  the write, with SqlClient's message, as a failed write above:
+
+  ```sql
+  IF SCHEMA_ID(N'_DMS_') IS NULL EXEC (N'CREATE SCHEMA [_DMS_];');
+  IF OBJECT_ID(N'[_DMS_].[FileAuditResults]', N'U') IS NULL CREATE TABLE ... ;   -- as above
+  ```
+
+- **Rows only ever added.** Nothing is deleted, updated or de-duplicated, and a run's rows share one `AuditedUtc`, so a run's rows can be told from another's.
+
+**Which rows.** The table holds what the report lists, one row per line under *Missing Files* and *Unverified Files*, for every table:
+
+- **Missing and Unverified files:** one row per distinct key that was checked and not found (§6.2), so a path with several IDs is one row per ID, as in the report. The rows of a
+  table are sorted by outcome (in the report's group order, §7), then path (ordinal, ignoring case, then ordinal), then ID, because the checks finish in no fixed order; they are
+  followed by the table's empty-path rows.
+- **Empty-path rows** (*Path is empty in the index table*): one row per row read, with its ID (`NULL` kept as `NULL`) and a `NULL` path, when the table has an ID column. Without an
+  ID column the report lists none of them, and neither does the table, since a row with neither an ID nor a path cannot be followed up.
+- **Not** found files, duplicates or skip markers, which the report does not list either.
+
+**How they are added.** With `SqlBulkCopy` (in `Microsoft.Data.SqlClient`, so no package is added), because a run can produce tens of thousands of problem files: the columns are
+mapped by name, the `ResultId` is left to SQL Server, and the rows go in batches of 10,000, each as a `DataTable` of the batch alone, with a 120-second timeout for the preparation
+command and for each batch. A `NULL` goes as `DBNull`. The transaction commits only when every batch has arrived and no Stop is pending.
 
 ## 7. The report
 
@@ -1215,28 +1339,33 @@ never drawn in XAML. Each image the app uses is listed as an `AvaloniaResource` 
   5-second warm-up and the formatter of the *Files/second* text; `RemainingEstimator`, which owns a `RecentRate` and turns progress samples into the Remaining text (§5.4); and
   `TimeText`, the one overflow-safe `hh:mm:ss` formatter that Elapsed and Remaining share. `Main/` also holds `AuditRun` and its two subclasses `MissingAuditRun` and
   `UnindexedAuditRun`, which carry one direction's run (progress object, phase text, refresh, result text, and the finished dialogue's first line and figures line) for
-  `MainWindowViewModel`. `MainWindowViewModel` routes Start and View Report to the selected tab's direction and Stop and the status bar to the running one.
+  `MainWindowViewModel`, and the `RunOutcome` a run returns: the final status, the error for a failed run and, for a completed Missing Files run, the message of the dialogue about
+  results that could not be saved (§6.6), whose text `MissingAuditRun` builds. `MissingAuditRun` also runs the saving of §6.6 after the report is written. `MainWindowViewModel`
+  routes Start and View Report to the selected tab's direction and Stop and the status bar to the running one.
 - `Services/` — `Settings/` (`SettingsStore`, a static class that maps a settings file to and from `AppSettings` through `ProjectFile`, at a path it is given, and never creates a
   folder; `ProjectSettingsService`, which holds the open project's file path and baseline settings and runs the save rule of §8.2 with its prompts, returning a `SavePointResult`
   that says whether the triggering operation may proceed and whether the checkbox is to be ticked; it also remembers the three file-type warning answers of §6.5.1), `Sql/`
   (connection strings, SQL identifiers, query builder, which also builds the path-only, prefix-filtered query, and the static `IndexTableReader`, which counts the table's rows,
-  streams them for the Missing Files audit and also reads the paths for the unindexed audit), `Checking/` (file checker, `SkipMarker`, which decides whether a path value is a skip
-  marker, and the Win32 error mapper), `Scanning/` (the unindexed direction's `FileTypeList`, `FileTypePattern` and `FileTypeFilter`, the 128-bit-hash `IndexPathSet`, and the
-  concurrent, static `FolderWalker`; `FileTypeList`, `FileTypePattern` and `IndexPathSet` stay here, not in `Models/`, because they carry logic), `Auditing/` (the static
-  `AuditRunner` and `UnindexedAuditRunner` (which reads every table into the one `IndexPathSet`), pre-flight checker, `PathKeySet`, the 128-bit-hash set of the Missing Files
-  audit's de-duplication keys (§6.2), and the progress types including `AuditProgress`, whose counters the reader and the checks write while the screen reads them, and
-  `UnindexedProgress`, which also keeps the scan clock of §5.4a), `Reporting/` (the two report builders, `ReportFormat` with the formatting they share, among it `AddTableLines`,
-  the `Tables:` block of both headers, writer and path resolver) and `Dialogues/` (dialogue service, which also offers a three-button choice returning a `DialogueChoices`, the
-  finished dialogue and the failed-run error dialogue, the *Open Project* file picker, the File Types, Database and Table dialogues and `WindowAttention`, the static class that
-  plays the end-of-run sound and flashes the main window's taskbar button through `MessageBeep` and `FlashWindowEx`, §5). Stateless services are static classes (§12). Return
-  `ErrorOr<T>` for expected failures.
+  streams them for the Missing Files audit and also reads the paths for the unindexed audit, and the static `ResultsTableWriter`, which adds one database's rows to its results
+  table in one transaction, §6.6), `Checking/` (file checker, `SkipMarker`, which decides whether a path value is a skip marker, and the Win32 error mapper), `Scanning/` (the
+  unindexed direction's `FileTypeList`, `FileTypePattern` and `FileTypeFilter`, the 128-bit-hash `IndexPathSet`, and the concurrent, static `FolderWalker`; `FileTypeList`,
+  `FileTypePattern` and `IndexPathSet` stay here, not in `Models/`, because they carry logic), `Auditing/` (the static `AuditRunner` and `UnindexedAuditRunner` (which reads every
+  table into the one `IndexPathSet`), `ResultRows`, which turns a finished Missing Files report into the rows of each database's results table, pre-flight checker, `PathKeySet`,
+  the 128-bit-hash set of the Missing Files audit's de-duplication keys (§6.2), and the progress types including `AuditProgress`, whose counters the reader and the checks write
+  while the screen reads them, and `UnindexedProgress`, which also keeps the scan clock of §5.4a), `Reporting/` (the two report builders, `ReportFormat` with the formatting they
+  share, among it `AddTableLines`, the `Tables:` block of both headers, writer and path resolver) and `Dialogues/` (dialogue service, which also offers a three-button choice
+  returning a `DialogueChoices`, the finished dialogue (which takes whether to ask for attention, so the sound and flash happen once when the saving error comes first, §6.6) and
+  the failed-run error dialogue, the *Open Project* file picker, the File Types, Database and Table dialogues and `WindowAttention`, the static class that plays the end-of-run
+  sound and flashes the main window's taskbar button through `MessageBeep` and `FlashWindowEx`, §5). Stateless services are static classes (§12). Return `ErrorOr<T>` for expected
+  failures.
 - `Models/` — plain data, with no behaviour worth a service. `Settings/` (`AppSettings`, the settings record with no nullable members; `ProjectFile`, `ProjectFileFolder`,
   `ProjectFileDatabase` and `ProjectFileTable`, the nullable JSON shape of §8; `DatabaseSettings` and `TableSettings`, a database and one of its tables; `ScanFolder`; and
   `SavePointResult`), `Auditing/` (`IndexTarget`, one file index table with its `DisplayName`, `<server>/<database>.<table>`, which a run takes from `IndexTarget.All`, every table
   of every database in list order, for both audits; `AuditQuery`, `PathQuery`, `IndexRow`, `RowCounts`, `CheckResult`, which carries the position of its table in the run as
-  `TableIndex`; `MappedOutcome`; `AuditRequest` and `PreflightResult`, each with a `PathColumnTypes` list, element *i* the lookup of table *i* of the run; `ScannedFile` and
-  `UnverifiedFolder`), `Dialogues/` (`ProjectFilePick`, the *Open Project* picker's result) and `Reporting/` (`AuditReport`, which holds an `AuditedTable` for each table of the
-  run, a table's target with its empty-path count and IDs; `UnindexedReport` and `ReportPath`).
+  `TableIndex`; `MappedOutcome`; `ResultRow`, one row of the results table, and `DatabaseResults`, one database's rows with its server and database; `AuditRequest` and
+  `PreflightResult`, each with a `PathColumnTypes` list, element *i* the lookup of table *i* of the run; `ScannedFile` and `UnverifiedFolder`), `Dialogues/` (`ProjectFilePick`, the
+  *Open Project* picker's result) and `Reporting/` (`AuditReport`, which holds an `AuditedTable` for each table of the run, a table's target with its empty-path count and IDs, a
+  `NULL` ID kept as `NULL`; `UnindexedReport` and `ReportPath`).
 - `Common/` — `GlobalUsings.cs`; `Constants/` (every enum, one file each, in a folder named for the area it serves and with a plural type name: `Auditing/` `AuditDirections`, the
   directions `Missing` and `Unindexed`, whose member names the report file names are tied to, and `CheckOutcomes`; `Dialogues/` `DialogueChoices`, `DialogueIcons` and
   `SetupFields`, the fields of the two SQL Setup dialogues; `Reporting/` `AuditResultKinds`; `Settings/` `ProjectStages` and `AuditStages`); `Errors/` (the custom `Error`
@@ -1249,7 +1378,8 @@ content is a `Tabs/` view) and holds the menu bar and status bar; it stays at 10
 
 **Errors.** Services return `ErrorOr<T>`: expected failures (bad input, SQL errors, an unwritable report, unreadable settings) are values with custom errors from
 `Common/Errors/`, not exceptions. Exceptions are caught at the boundary where they occur (SQL, file system) and translated into errors or check outcomes. SQL access is
-plain `Microsoft.Data.SqlClient`, with no ORM.
+plain `Microsoft.Data.SqlClient`, with no ORM; the results table is written with its `SqlBulkCopy` (§6.6). A write to the results table that fails, for any reason but a stop or
+running out of memory, is the `Sql.QueryFailed` error with the failure's message, which the run turns into the dialogue of §6.6 rather than a failed run.
 
 **Unexpected exceptions.** `UnexpectedErrorHandler` (`Startup/`) catches what nothing else handled. `App` installs it at start-up and `Program.Main` wraps the lifetime in it.
 
@@ -1277,13 +1407,14 @@ plain `Microsoft.Data.SqlClient`, with no ORM.
 - **One notice at a time.** While a recoverable notice is open, including the plain message box that takes over when there is no main window or the dialogue cannot be shown,
   further recoverable errors are dropped, so an exception repeated on every refresh tick cannot stack up dialogues. A fault that repeats (on every 250 ms refresh, say) shows the
   notice again after *OK*, never more than one at a time.
-- **No crash log.** Nothing is written to disk, by the storage rule below.
+- **No crash log.** Nothing is written to disk or to a database for a crash, by the storage rule below.
 - Every `async void` event handler (the File Types dialogue's *OK*, the Report group's *Browse...* and the Unindexed tab's *Add...*, and the main window's About handler) and
   every fire-and-forget task (the close confirmation, the report probe and the untick confirmation) wraps its whole body in `try` / `catch` and reports through the handler (§12),
   so no fault waits for finalisation to surface.
 
-**Storage.** The app writes only the project settings file (§8) and the report (§7), both in the report's folder — never anything beside its executable, which runs from a
-shared file server, and nothing under `%APPDATA%`.
+**Storage.** The app writes only the project settings file (§8) and the report (§7), both in the report's folder, and, after a completed Missing Files run, the results table (§6.6)
+in each audited database — never anything beside its executable, which runs from a shared file server, and nothing under `%APPDATA%`. The results table is the only thing the app
+writes to SQL Server, and it creates that table (and its `_DMS_` schema) when missing, but alters or deletes nothing there.
 
 **Publishing.** `dotnet publish` produces a single self-contained executable for 64-bit Windows (`win-x64`, native libraries and debug symbols embedded,
 compressed), so the shared file server holds one file and the target machines need no .NET runtime. The settings sit in a `PropertyGroup` conditioned on publishing,
@@ -1508,6 +1639,43 @@ error met while a table's column type or paths load names the table, through `Sq
 a SQL error is reported as `Audit.ReadFailed` naming the table, as the Missing Files audit does, while a Stop still ends the run as a stop (§6.5.4); the status while the column
 types are checked stays `Loading the index...`, since it has no table number until the paths are read (§5.5); `SqlErrors.WithTable` is the Missing Files runner's private method
 made public and keeps its behaviour, a failure with the same code (§9); and a stop that arrives as the last table finishes loading still ends the run before the walk, as before.
+
+Epic 3, milestone 4 (the results table; [`milestone-4-results-table-design.md`](Epic-3-Team-Feedback/milestone-4-results-table-design.md) is its spec). After a completed Missing
+Files run, the problem files are also added to a table in each audited database (§6.6).
+
+Settled with the user: the table `[_DMS_].[FileAuditResults]` in **each audited database**, holding the problem files of that database's tables, created by the app when
+missing; rows only ever added, one run's rows sharing one timestamp; the columns of §6.6, `Outcome` having been proposed by Claude and accepted (`AuditedUtc` as a
+`datetimeoffset`, `AuditDirection`, `AuditStage`, `SourceTable`, `FileId` and `FilePath` as the user named them); the Unindexed Files audit's results left to a later milestone,
+which decides where an unindexed file belongs (option A of those offered); only the problem files in the table; no option to turn the writing off, since the app always assumes
+write access; and a failed write only showing its error, "simply display the error message", so that it never makes a valid audit look failed.
+
+Decided by Claude, for the user to check: the rows are written only after a completed run, because the table has no *Result* column and rows of a partial run would read as a
+complete list (§6.6); they are written after the report and before the finished dialogue, under the status `Saving results...` (§5.5); database by database, in list order, one
+connection and one transaction each, so a database gets all of its rows or none, and a database without problem files is not connected to; the table and schema are created at write
+time, in the writing transaction, and not in pre-flight, which would stop a valid audit from starting, so there is no connection or permission test before
+the run, following the user's rule that write access is assumed; Stop and the close question stay live during the saving and cancel what is not yet written without
+changing the result; the failure dialogue lists every database that failed, comes before the finished dialogue and takes the sound and flash, once (§5,
+§6.4); the column types and the `ResultId` row number (§6.6); empty-path rows are rows only for a table with an ID column, since one with neither an ID nor a path cannot be
+followed up; the rows are added with `SqlBulkCopy`, which adds no package; and the choice not to pre-check the table's shape, so a table of another shape fails the write with its
+message.
+
+Decided while building (the milestone's ledger, [`milestone-4-ledger.md`](../Ledgers/Epic-3-Team-Feedback/milestone-4-ledger.md), records each with what it costs if wrong):
+
+- the rows of a table are sorted by outcome, then path, then ID, because the checks finish in no fixed order (§6.6);
+- any exception raised while a Stop is pending reads as a Stop, the commit's included, so a commit that fails at that instant is not reported as a failure (§6.6);
+- database entries that name the same server and database, trimmed and ignoring case, are merged into one, so each database has one transaction (§6.6);
+- the writing command ends with a table lock, `SELECT TOP (1) 1 FROM [_DMS_].[FileAuditResults] WITH (TABLOCKX, HOLDLOCK)`, because `SqlBulkCopy` does not react to a Stop while it
+  waits on a lock and the command does (§6.6);
+- a Stop that arrives after one database failed drops that database's error too, since the saving error is shown only for a run nobody stopped (§6.6);
+- the run's clock keeps running through the saving, so the window's *Elapsed* can end later than the report's and its *Files/second*, averaged over the longer time, can read
+  lower (§6.6);
+- batches of 10,000 rows and a 120-second timeout for the preparation command and each batch (§6.6);
+- a `NULL` ID is kept as `NULL` end to end, so the table holds `NULL`, while the report still lists it as blank (§6.2);
+- the saving error's text is built in `MissingAuditRun`, as `RunOutcome.SaveError`, not in the window (§9);
+- a failure to build the rows is shown as a saving error, as a failed write is, with the text `The audit's results could not be saved:` and the exception's message, so it
+  never makes a completed run read as failed (§6.6); and
+- the user guide's claim that the app never changes your data is corrected to say that a completed Missing Files audit adds its problem files to the results table; the guide's
+  full rewrite is milestone 6's.
 
 ## 11. Left to the builder
 

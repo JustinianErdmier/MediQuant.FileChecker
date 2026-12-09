@@ -16,8 +16,9 @@ A few things to know before you start:
 
 - **It runs from the shared file server.** File Auditor is a single program file. There is nothing to install, and your computer does not need .NET. For its exact location, see the
   table on the right side of this wiki.
-- **It never changes your data.** It only reads the index table and lists folders. The only files it ever writes are the audit reports and the project settings file, both in
-  the report's folder. The only folder it ever creates is a custom report folder, and only when you choose **Create Folder**.
+- **It never changes your index tables.** It only reads them and lists folders. The one thing it writes to a database is, after a completed Missing Files audit, the problem
+  files it found, added to a results table, `_DMS_.FileAuditResults`, in each audited database. The only files it ever writes are the audit reports and the project settings file,
+  both in the report's folder. The only folder it ever creates is a custom report folder, and only when you choose **Create Folder**.
 - **It is honest about what it could not check.** A file it could not reach (a drive that is not mapped, a permission problem, a network error) is listed as *Unverified*,
   with the reason, and never silently marked as missing.
 - **It looks like Windows 95.** That is deliberate: a plain, familiar layout with a menu, group boxes, keyboard shortcuts, and access keys on every control.
@@ -835,8 +836,9 @@ section 12.
 # 10. Frequently Asked Questions
 
 **Does File Auditor change or delete anything?**
-No. It only reads the index table and lists folders. The only files it writes are the reports and the project settings file, all in the report's folder, and the only
-folder it creates is a custom report folder, when you choose **Create Folder**.
+It changes nothing in your index tables and deletes nothing. It only reads them and lists folders. After a completed Missing Files audit it does add the problem files it found to
+a results table, `_DMS_.FileAuditResults`, in each audited database. The only files it writes are the reports and the project settings file, all in the report's folder, and the
+only folder it creates is a custom report folder, when you choose **Create Folder**.
 
 **What is the difference between Missing and Unverified?**
 *Missing* means the app is sure the file is not there (or is empty, if you asked). *Unverified* means it could not check, and the report says why. Treat Unverified files as

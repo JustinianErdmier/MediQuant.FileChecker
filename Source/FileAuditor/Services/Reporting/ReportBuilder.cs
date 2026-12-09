@@ -200,7 +200,7 @@ public static class ReportBuilder
             return;
         }
 
-        string[] ids = [.. table.EmptyPathIds.Order(StringComparer.OrdinalIgnoreCase).ThenBy(id => id, StringComparer.Ordinal)];
+        string[] ids = [.. table.EmptyPathIds.Select(id => id ?? string.Empty).Order(StringComparer.OrdinalIgnoreCase).ThenBy(id => id, StringComparer.Ordinal)];
 
         string idColumn = table.Target.IdColumn;
 
@@ -262,7 +262,7 @@ public static class ReportBuilder
     /// <summary>Gets the heading of a group.</summary>
     /// <param name="outcome">The group's outcome.</param>
     /// <returns>The heading text, without the count.</returns>
-    private static string GroupTitle(CheckOutcomes outcome)
+    public static string GroupTitle(CheckOutcomes outcome)
         => outcome switch
         {
             CheckOutcomes.MissingEmpty                   => "Empty",
