@@ -106,14 +106,15 @@ the GitHub repository is the user's call, outside this design).
 
 ## 5. The main window
 
-A single, **fixed-size** window: 640 × 668 pixels (outer), not resizable, no maximise button; minimise and close only. Classic.Avalonia supplies the Win9x chrome. The height is the
-minimum the Missing Files tab needs with nothing clipped and no dead space, measured at the current display scale (milestone 4.1, re-measured in milestone 5 and in Epic 2's
-milestone 1); it must be re-measured whenever a group on that tab changes. The tab control fills the window's star row (§5.2a), so the size is the same on both tabs and switching
-tabs never moves the window's edges. Tab order runs top to bottom, left to right.
+A single, **fixed-size** window: 640 × 561 pixels (outer), not resizable, no maximise button; minimise and close only. Classic.Avalonia supplies the Win9x chrome. The height is the
+minimum the Missing Files tab needs with nothing clipped and no dead space, measured at the current display scale (milestone 4.1, re-measured in milestone 5, in Epic 2's milestone
+1 and in Epic 3's milestone 1); it must be re-measured whenever a group on that tab, or above the tabs, changes. The tab control fills the window's star row (§5.2a), so the size is
+the same on all three tabs and switching tabs never moves the window's edges. Tab order runs top to bottom, left to right.
 
-The window holds one audit **direction** per tab (a standard Win9x tab control): **Missing Files**, where every file the index table points to is on disk, and **Unindexed
-Files**, where every file on disk is in the index table. The inputs both directions use (the Database and File Index Table groups, side by side, and the Project Settings group,
-§5.3a) stay above the tabs; the Report group is shown on every tab and its values are shared (§5.3).
+The window holds three tabs, in this order (a standard Win9x tab control): **SQL Setup**, where the user lists the databases and the file index tables the audits read (§5.1), and
+then one audit **direction** per tab, **Missing Files**, where every file the index table points to is on disk, and **Unindexed Files**, where every file on disk is in the index
+table. The inputs both directions use are the SQL Setup tab and the Project Settings group (§5.3a), which stays above the tabs; the Report group is shown on both direction tabs and
+its values are shared (§5.3). The window opens on SQL Setup, so a new or closed project starts there.
 
 **Win9x conventions.** Every window looks and behaves like a native Windows 95/98 utility:
 
@@ -136,31 +137,28 @@ Files**, where every file on disk is in the index table. The inputs both directi
   new, unless the stopped run then fails (its error dialogue keeps the sound and the flash).
 - **No modern affordances** that Win9x lacked: no rounded corners, no flyouts, no toast notifications, no accent colours, no hamburger menus.
 
-Layout, top to bottom. The approved mock-ups are [`direction-tabs-layout.html`](../UserInterfaceDesign/Mockups/direction-tabs-layout.html), which shows the target layout with the
-tab control (including milestone 4's *Unindexed Files* tab), [`main-window-layout.html`](../UserInterfaceDesign/Mockups/main-window-layout.html) and
+Layout, top to bottom. The approved mock-ups are [`sql-setup-tab.html`](../UserInterfaceDesign/Mockups/sql-setup-tab.html), which shows the SQL Setup tab (Epic 3's milestone 1),
+[`direction-tabs-layout.html`](../UserInterfaceDesign/Mockups/direction-tabs-layout.html), which shows the target layout with the tab control (including milestone 4's *Unindexed
+Files* tab), [`main-window-layout.html`](../UserInterfaceDesign/Mockups/main-window-layout.html) and
 [`report-section-states.html`](../UserInterfaceDesign/Mockups/report-section-states.html). They are a design reference only: the latter's state 1 predates the Interim default for
 Audit Stage, and the last two predate the tab control, the per-direction report names, the *Options* group, the final Report-file rows, the access keys, the *Audit* group (named
 *Progress* there), and the project settings (the *Save project settings with the report* checkbox and the *Open project...* and *Close project* menu items, milestone 2). All of
 them predate milestone 4's final layout (the Database and File Index Table groups side by side, the fixed tab height, the compact Unindexed tab and the File Types dialogue) and
 milestone 4.1's (the Project Settings group, disabled rather than hidden custom-location options, the right-hand *Include subfolders* column and the fixed height) and milestone 5's
-(the three-column statistics and the 651-pixel height) and Epic 2's milestone 1 (the four-row statistics of §5.4 and the 668-pixel height), and they are kept as historical
-references, not refreshed. The approved mock-up of the Audit group's statistics is [`row-accounting-stats.html`](../UserInterfaceDesign/Mockups/row-accounting-stats.html). The XAML
-and this section are the contract.
+(the three-column statistics and the 651-pixel height) and Epic 2's milestone 1 (the four-row statistics of §5.4 and the 668-pixel height), and the three older ones also predate
+Epic 3's milestone 1 (the SQL Setup tab in place of the Database and File Index Table groups, and the 561-pixel height). They are kept as historical references, not refreshed. The
+approved mock-up of the Audit group's statistics is [`row-accounting-stats.html`](../UserInterfaceDesign/Mockups/row-accounting-stats.html). The XAML and this section are the
+contract.
 
 ```text
 ┌ File Auditor ───────────────────────────────────────────────── _ × ┐
 │ File  Help                                                         │
-│ ┌ Database ────────────────────┐ ┌ File Index Table ─────────────┐ │
-│ │ Server:   [                ] │ │ Table:       [               ]│ │
-│ │ Database: [                ] │ │ Path column: [               ]│ │
-│ │                              │ │ ID column:   [        ] (Opt.)│ │
-│ └──────────────────────────────┘ └───────────────────────────────┘ │
 │ ┌ Project Settings ──────────────────────────────────────────────┐ │
 │ │ [x] Save project settings                                      │ │
 │ │ Saved as FileAuditorSettings.json in the same folder as the .. │ │
 │ └────────────────────────────────────────────────────────────────┘ │
-│  ┌─────────────┐ Unindexed Files                                   │
-│ ┌┘Missing Files└─────────────────────────────────────────────────┐ │
+│  SQL Setup  ┌─────────────┐ Unindexed Files                        │
+│ ┌───────────┘Missing Files└──────────────────────────────────────┐ │
 │ │ ┌ Options ───────────────────────────────────────────────────┐ │ │
 │ │ │ [x] Report empty (zero-byte) files as missing              │ │ │
 │ │ └────────────────────────────────────────────────────────────┘ │ │
@@ -192,17 +190,12 @@ The diagram shows the Missing Files tab with the Report group in its built state
 ```text
 ┌ File Auditor ───────────────────────────────────────────────── _ × ┐
 │ File  Help                                                         │
-│ ┌ Database ────────────────────┐ ┌ File Index Table ─────────────┐ │
-│ │ Server:   [                ] │ │ Table:       [               ]│ │
-│ │ Database: [                ] │ │ Path column: [               ]│ │
-│ │                              │ │ ID column:   [        ] (Opt.)│ │
-│ └──────────────────────────────┘ └───────────────────────────────┘ │
 │ ┌ Project Settings ──────────────────────────────────────────────┐ │
 │ │ [x] Save project settings                                      │ │
 │ │ Saved as FileAuditorSettings.json in the same folder as the .. │ │
 │ └────────────────────────────────────────────────────────────────┘ │
-│  Missing Files  ┌───────────────┐                                  │
-│ ┌──────────────┘Unindexed Files└─────────────────────────────────┐ │
+│  SQL Setup  Missing Files  ┌───────────────┐                       │
+│ ┌──────────────────────────┘Unindexed Files└─────────────────────┐ │
 │ │ ┌ Folders to Check ──────────────────────────────────────────┐ │ │
 │ │ │ Folder                              Include subfolders     │ │ │
 │ │ │ ┌──────────────────────────────────────┐ ┌──────────┐      │ │ │
@@ -237,33 +230,108 @@ The diagram shows the Missing Files tab with the Report group in its built state
 With *Use a custom report location and file name* ticked, the Report group keeps its Project folder row and both stage groups visible but disabled on either tab (§5.3).
 The Unindexed Files tab's content scrolls vertically when it is taller than the tab (§5.2b).
 
-### 5.1 Database group
+### 5.1 SQL Setup tab
 
-- **Server** and **Database**: text inputs, both required.
-- The connection string is always built as `Data Source=<Server>; Initial Catalog=<Database>; Integrated Security=True; TrustServerCertificate=True` (via
-  `SqlConnectionStringBuilder`). There are no user/password fields anywhere — not in the UI, not in settings.
+The first tab, and the one the window opens on, lists the databases and the file index tables the audits read (Epic 3's milestone 1). It has no audit of its own. The approved
+mock-up is [`sql-setup-tab.html`](../UserInterfaceDesign/Mockups/sql-setup-tab.html).
 
-### 5.2 File Index Table group
+```text
+┌ File Auditor ───────────────────────────────────────────────── _ × ┐
+│ File  Help                                                         │
+│ ┌ Project Settings ──────────────────────────────────────────────┐ │
+│ │ [x] Save project settings                                      │ │
+│ │ Saved as FileAuditorSettings.json in the same folder as the .. │ │
+│ └────────────────────────────────────────────────────────────────┘ │
+│  ┌───────────┐ Missing Files   Unindexed Files                     │
+│ ┌┘ SQL Setup └───────────────────────────────────────────────────┐ │
+│ │ ┌ Databases ─────────────────────────────────────────────────┐ │ │
+│ │ │ ┌ Server ──────┬ Database ──────────────────┐ ┌──────────┐  │ │ │
+│ │ │ │ KDCSQL15     │ InterimBJC_Soarian_DocSto… │ │ Add...   │  │ │ │
+│ │ │ │ KDCSQL16     │ BJC_Scans                  │ │ Edit...  │  │ │ │
+│ │ │ │              │                            │ │ Remove   │  │ │ │
+│ │ │ └──────────────┴────────────────────────────┘ └──────────┘  │ │ │
+│ │ └────────────────────────────────────────────────────────────┘ │ │
+│ │ ┌ Tables in KDCSQL15/InterimBJC_Soarian_DocStorage ──────────┐ │ │
+│ │ │ ┌ Table ─────────────┬ Path column ┬ ID column ┐ ┌────────┐  │ │ │
+│ │ │ │ _DMS_Generic_Index │ MQ_FullPath │ doc_id    │ │ Add... │  │ │ │
+│ │ │ │ _DMS_Legacy_Index  │ FullPath    │           │ │ Edit...│  │ │ │
+│ │ │ │                    │             │           │ │ Remove │  │ │ │
+│ │ │ └────────────────────┴─────────────┴───────────┘ └────────┘  │ │ │
+│ │ └────────────────────────────────────────────────────────────┘ │ │
+│ │ 2 databases, 3 tables.                                         │ │
+│ └────────────────────────────────────────────────────────────────┘ │
+│ Ready                                                    │         │
+└────────────────────────────────────────────────────────────────────┘
+```
 
-- **Table**: required. Accepts `table` or `schema.table`.
-- **Path column**: required. The column must be `nvarchar` or `varchar` (§6.2; a `varchar` column is read as it is, and converted only inside the Unindexed audit's folder filter,
-  §6.5.2); on Start any other type is refused for both directions.
-- **ID column**: optional, with a muted "(Optional)" note beside it. It is shared by both directions, but only the missing-files direction uses it: an unindexed file has no
-  row, so no ID. On the Unindexed Files tab it stays editable and is still saved with the project.
+- **Databases** group: a list with two columns, **Server** and **Database**, one row per database, in the order added (milestones 2 and 3 use that order as the run and report
+  order), with **Add...**, **Edit...** and **Remove** stacked beside it. *Edit...* and *Remove* are disabled while no row is selected. Double-clicking a row is *Edit...*; a
+  double-click on empty space in the list does nothing. Adding a database selects it, and opening a project selects its first database, so its tables are shown.
+- **Tables** group, headed `Tables in <server>/<database>` for the selected database, or `Tables` with its list empty and every button disabled while no database is selected (the
+  header is a `TextBlock`, so an underscore in a name shows literally). The list has three columns, **Table**, **Path column** and **ID column** (blank when there is none), one row
+  per table of the selected database in the order added, with the same three buttons and the same rules. Adding a table selects it. Removing the selected database empties this
+  list, resets its header and disables its buttons.
+- A one-line summary under the two groups: `<d> databases, <t> tables.`, with `1 database` and `1 table` in the singular and `No databases.` when the list is empty, so the whole
+  list's size shows while only one database's tables do.
+- Both lists show their column headers, never scroll horizontally (a long value is cut with an ellipsis, the whole value in a tooltip) and always show the vertical scroll bar,
+  whose width the header allows for with a 16-pixel right margin, as the Folders to Check list does. Each list is 88 pixels tall (about four rows). The tab sits in a scroll viewer
+  that scrolls vertically when its content is taller than the tab; at the window's height it fits without scrolling.
+- **Removing a database that has tables** asks first, in a warning dialogue: `Remove the database '<server>/<database>' and its <n> tables?` (`1 table` when there is one) with
+  **Remove** and **Cancel**. A database with no tables, and a table, are removed without asking, as a folder on the Unindexed tab is.
+- The whole tab is locked while an audit runs and while Start, *Open project...* or *Close project* is busy (§5.8).
+- **Access keys** (the full map is in §11): the two lists take theirs on the header label of their first column, *_Server* (`S`) for the Databases list and *_Table* (`T`) for the
+  Tables list, and the Databases *Add...* and *Edit...* are `D` and `I`. A list is `Focusable` but not a tab stop (`IsTabStop` is false), so an access key can focus it; the list
+  then hands the focus on to its selected row, or to its first row when none is selected, and a list with no row keeps it. The two *Remove* buttons, the Tables *Add...* and
+  *Edit...* and the group headers carry none.
+- **Server** and **Database** (each database): required. The connection string is always built as `Data Source=<Server>; Initial Catalog=<Database>; Integrated Security=True;
+  TrustServerCertificate=True` (via `SqlConnectionStringBuilder`). There are no user/password fields anywhere, neither in the UI nor in settings.
+- **Table** (each table): required. Accepts `table` or `schema.table`.
+- **Path column** (each table): required. The column must be `nvarchar` or `varchar` (§6.2; a `varchar` column is read as it is, and converted only inside the Unindexed audit's
+  folder filter, §6.5.2); on Start any other type is refused for both directions.
+- **ID column** (each table): optional, with a muted *(Optional)* note beside it in the Table dialogue and a blank cell in the list when there is none. It is read by both
+  directions' tables, but only the missing-files direction uses it: an unindexed file has no row, so no ID. On the Unindexed Files tab it stays saved with the project.
 
-The Database and File Index Table groups sit **side by side**, Database on the left and File Index Table on the right, each with its fields stacked vertically, and stay above
-the tab control, with the Project Settings group (§5.3a) full-width beneath them. They are used by every direction. (The side-by-side placement is a trial the user may
-reverse.)
+### 5.1a The Database and Table dialogues
+
+Two modal dialogues, built like the File Types dialogue: a `ClassicWindow`, fixed in width (400 pixels for the Database dialogue, 440 for the Table dialogue) with its height
+following its content, centred on the main window, no maximise, with **OK** (the default button) and **Cancel** along the bottom right. Each is its own access-key scope.
+
+```text
+┌ Add Database ─────────────────────── × ┐   ┌ Add Table ─────────────────────────────── × ┐
+│ Server:   [KDCSQL15                  ] │   │ ┌ KDCSQL15/InterimBJC_Soarian_DocStorage ─┐ │
+│ Database: [InterimBJC_Soarian_DocSto ] │   │ │ Table:       [dbo._DMS_Generic_Index ]   │ │
+│                                        │   │ │ Path column: [MQ_FullPath            ]   │ │
+│                     [ OK ]  [ Cancel ] │   │ │ ID column:   [doc_id     ] (Optional)    │ │
+└────────────────────────────────────────┘   │ └──────────────────────────────────────────┘ │
+                                             │                         [ OK ]  [ Cancel ]   │
+                                             └──────────────────────────────────────────────┘
+```
+
+- **Database dialogue**, titled *Add Database* or *Edit Database*: **Server:** (`S`) and **Database:** (`D`), both required.
+- **Table dialogue**, titled *Add Table* or *Edit Table*: a group box headed with the database the table belongs to (`<server>/<database>`), holding **Table:** (`T`; `table` or
+  `schema.table`), **Path column:** (`P`) and **ID column:** (`I`) with its muted *(Optional)* note.
+- *Edit* opens the dialogue filled with the row's values. **OK** checks the entry and, when a check fails, shows its error and keeps the dialogue open with the offending field
+  focused; otherwise the dialogue closes and the row is added or changed in place. **Cancel**, Esc and the close box discard the entry. The checks, in order:
+    - every required field filled (trimmed): `Enter the <field>.`, for example `Enter the path column.`;
+    - the table, path column and ID column well formed by the rule Start uses (`SqlIdentifier`; §6.1 step 1), so a name that would fail at Start fails here: `'<text>' is not a
+      valid table or column name.`, with the table, path column or ID column that failed focused (the server and database are only required to be filled in, as Start checks no
+      more);
+    - no duplicate: a database whose server and database, trimmed and compared ignoring case, are already listed is refused with `This database is already in the list.`; a table
+      whose name, trimmed and compared ignoring case and the brackets of a quoted name (`[dbo].[X]` is `dbo.x`), is already listed under the same database is refused with `This
+      table is already in the database.`. The same table under two different databases is allowed. Editing a row compares it with every other row, not with itself, so *OK* with
+      nothing changed is accepted.
+- The values are stored trimmed.
 
 ### 5.2a Tab control and Options group
 
-- A standard Win9x **tab control** sits below those two groups, one tab per audit direction: **Missing Files** and **Unindexed Files**. It fills the window's remaining (star) row,
-  so its height is whatever the fixed 668-pixel window leaves (§5), which is the Missing Files tab's content height; the window does not change size when the tab
-  changes. The Unindexed Files tab is taller, so its content sits in a scroll viewer that scrolls vertically when needed and never horizontally. The selected tab is not
-  saved; the window opens on the first tab. Switching tabs is allowed while an audit runs.
+- A standard Win9x **tab control** sits below the Project Settings group, one tab for the SQL Setup (§5.1) and one per audit direction: **SQL Setup**, **Missing Files** and
+  **Unindexed Files**, in that order. It fills the window's remaining (star) row, so its height is whatever the fixed 561-pixel window leaves (§5), which is the Missing Files tab's
+  content height; the window does not change size when the tab changes. The SQL Setup tab fits that height, and the Unindexed Files tab is taller, so each of their contents sits in
+  a scroll viewer that scrolls vertically when needed and never horizontally. The selected tab is not saved; the window opens on the first tab, SQL Setup, and *Open project...* and
+  *Close project* select it again. Switching tabs is allowed while an audit runs.
 - The Missing Files tab holds, top to bottom: an **Options** group, the **Report** group (§5.3) and the **Audit** group (§5.4).
-- **Options** holds **Report empty (zero-byte) files as missing**: checkbox, checked by default. When ticked, an existing file of length 0 counts as *missing (empty)*. It
-  applies to the missing-files direction only, which is why it is not in the shared File Index Table group.
+- **Options** holds **Report empty (zero-byte) files as missing**: checkbox, checked by default. When ticked, an existing file of length 0 counts as *missing (empty)*. It applies
+  to the missing-files direction only, which is why it is not on the SQL Setup tab, which both directions use.
 
 ### 5.2b The Unindexed Files tab
 
@@ -319,9 +387,8 @@ settings* checkbox lives in the Project Settings group (§5.3a), outside this gr
 
 ### 5.3a Project Settings group
 
-A group box headed **Project Settings**, full width, between the Database / File Index Table row and the tab control (`ProjectSettingsView`, owned by the main window, so it is
-the same on both tabs). It holds the *Save project settings* checkbox (access key `G`) and, below it, a wrapping status message. The checkbox's behaviour is
-unchanged from milestone 2:
+A group box headed **Project Settings**, full width, at the top of the window, above the tab control (`ProjectSettingsView`, owned by the main window, so it is the same on every
+tab). It holds the *Save project settings* checkbox (access key `G`) and, below it, a wrapping status message. The checkbox's behaviour is unchanged from milestone 2:
 
 - It is **ticked by default** — on launch, after *Open project...* and after *Close project* — and its state is not stored in the settings file; it is a per-session preference.
   It is disabled while an audit is running (the whole group is). Ticking it needs no confirmation. **Unticking** first shows a warning dialogue (*"If you untick this box, this
@@ -398,7 +465,8 @@ One status bar for the window, with two sunken panes: a message pane that fills 
 report...`, `Completed`, `Stopped`, `Failed`) and a fixed-width percentage pane at the right edge. **While an audit runs**, the bar shows that run's phase and percentage whichever
 tab is selected, so switching tabs never hides a run. **Otherwise** it shows the selected tab's own state: with no run on that tab, the message reads `Ready` only while that tab's
 **Start** is enabled, and `Enter the required details` while it is not. Once a run has ended, its result (`Completed`, `Stopped` or `Failed`) stays on that tab until its next run
-starts. Each tab keeps its own last result.
+starts. Each tab keeps its own last result. On the SQL Setup tab, which has no audit, the message reads `Ready` while at least one table is listed under any database and `Enter the
+required details` while none is, and the percentage pane is empty; a run in progress still shows its own phase there.
 
 ### 5.6 Menu bar
 
@@ -406,7 +474,8 @@ starts. Each tab keeps its own last result.
   Start and View Report enable and disable with the selected tab's buttons; Stop is enabled whenever an audit runs, even on a tab whose own Stop button is disabled (§5.8). *Open
   project...* and *Close project* have no button; they are disabled while an audit is running and while Start, *Open project...* or *Close project* is in progress (§5.8). **Start**
   and **View Report** (and F5, Ctrl+R) act on the **selected tab's** audit and follow that tab's buttons. **Stop** (and Esc) acts on the **running** audit, whichever tab is
-  selected.
+  selected. The SQL Setup tab has no audit: while it is selected the Start and View Report items (and F5 and Ctrl+R) are disabled, and Stop still follows the running audit. *Open
+  project...* and *Close project* select the SQL Setup tab when they finish, because a new or closed project starts there (§8.1).
 - **Help**: **Help Topics** (access key H, shortcut F1), separator, **About File Auditor**. *Help Topics* opens the File Auditor user guide, a wiki article, in the default
   browser by shell execute. The article's address is one hard-coded constant, `HelpLinks.UserGuideUrl`, which is an empty string until the article exists; while it is
   empty, the item and F1 are disabled.
@@ -419,9 +488,9 @@ A small modal, fixed-size Win9x About dialog: the app icon, **File Auditor**, **
 
 | Command         | Enabled when                                                                                                                              |
 |-----------------|-------------------------------------------------------------------------------------------------------------------------------------------|
-| Start           | Not running and not busy, and Server, Database, Table, Path column are filled, and the selected tab's report path is complete (see below) |
+| Start           | Not running or busy, a direction tab selected, a table listed, and that tab's report path complete (see below)                            |
 | Stop            | Menu item: running (any tab). Each tab's button: running, and that tab is the running audit's                                             |
-| View Report     | Not running, and a report file exists at the selected tab's current resolved path                                                         |
+| View Report     | Not running, a direction tab selected, and a report file exists at that tab's current resolved path                                       |
 | Open project... | Not running and not busy                                                                                                                  |
 | Close project   | Not running and not busy                                                                                                                  |
 | Help Topics     | The user-guide address (`HelpLinks.UserGuideUrl`) is not empty                                                                            |
@@ -431,8 +500,13 @@ including the *Save project settings* checkbox, are disabled while a run is in p
 enabled only on the running audit's own tab (so while the Missing audit runs, the Unindexed tab's Stop is disabled, and the reverse); the *Stop* menu item and Esc stop the
 running audit from either tab.
 
-**One run at a time.** While either direction runs, both tabs' Start buttons are disabled and every input is locked: the shared groups, the Folders to Check group (the list, its
-checkboxes, *Add...*, *Remove* and both *Edit...* buttons) and the Report group. Only Stop, the tab selection and the Help menu stay live.
+The SQL Setup tab has no audit: while it is selected, Start and View Report (the menu items, F5 and Ctrl+R; the tab has no buttons for them) are disabled, and Stop keeps following
+the running audit. The tab's own *Add...*, *Edit...* and *Remove* buttons follow their list's selection (§5.1). Start is enabled as soon as one table is listed under any database,
+even when another database has none: a disabled Start could not say which database is empty, so pre-flight refuses it by name (§6.1).
+
+**One run at a time.** While either direction runs, both tabs' Start buttons are disabled and every input is locked: the SQL Setup tab (both lists and all six buttons), the Project
+Settings group, the Folders to Check group (the list, its checkboxes, *Add...*, *Remove* and both *Edit...* buttons) and the Report group. Only Stop, the tab selection and the Help
+menu stay live.
 
 **Busy.** Start, *Open project...* and *Close project* are *busy* from the moment the command begins until it ends, including while its pre-flight checks, save prompts, file
 picker or error dialogues are open (Start's busy period runs on into the audit itself). They never overlap: while one is busy the other two are disabled, and so is Start. The
@@ -444,12 +518,26 @@ stop-and-exit question (§6.4).
 
 ## 6. Running an audit
 
+Until milestones 2 and 3 of Epic 3 make the audits cover every listed table, both audits run against **the first table of the first database that has one** (`IndexTarget.First`),
+as 2.0.0 ran against its one table, and their reports are unchanged. The other entries are saved and shown but not audited. The pre-flight checks of §6.1 still look at every entry.
+
 ### 6.1 Pre-flight checks (on Start, before touching the database, but for one type lookup)
 
-1. Validate inputs (identifiers well formed; custom File name has no invalid file-name characters). With the built location, the Project folder must be a single
-   folder name: not rooted, no `\` or `/`, not `.` or `..`, and no invalid file-name characters. Failure → error dialog, run does not start.
-   With a custom location the two tabs' custom file names must also differ (ignoring case), since both reports are written to that one location and would overwrite each
-   other. For the Unindexed direction the checks of §6.5.1 run after the identifier, Project folder and file-name checks above and before the rest of this step.
+1. Validate inputs (the database list's identifiers well formed, as below; custom File name has no invalid file-name characters). With the built location, the Project folder must
+   be a single folder name: not rooted, no `\` or `/`, not `.` or `..`, and no invalid file-name characters. Failure → error dialog, run does not start. With a custom location the
+   two tabs' custom file names must also differ (ignoring case), since both reports are written to that one location and would overwrite each other. For the Unindexed direction the
+   checks of §6.5.1 run after the identifier, Project folder and file-name checks above and before the rest of this step. The database list is checked before anything else in this
+   step, and the first problem found is shown, in this order:
+    - no database is listed: the error the check gives for an empty table name, `'' is not a valid table or column name.` Start is disabled while no table is listed, so a Start
+      that bypasses the button is the only way here; milestones 2 and 3 may reword it;
+    - a database that has no tables: `The database '<server>/<database>' has no tables. Add a table to it or remove it.`, naming the first such database in list order;
+    - a database whose server or database name is empty (only a hand-edited project file can hold one, since the dialogue refuses it): `A database in the list has no server or no
+      database name: '<server>/<database>'.`;
+    - every table, in list order, by the identifier rule of `QueryBuilder.Build` (`table` or `schema.table`; one-part path and ID columns; the ID column optional): the error, for
+      example `'<text>' is not a valid table or column name.`, a blank line, then the lines `Database: <server>/<database>` and `Table: <table>`, so the message names the entry it
+      concerns. The names shown are trimmed. Server and database names are checked only for being filled in, as 2.0.0 did, and a wrong one is reported by the connection when the
+      run connects.
+   Every entry of the list is checked, though until milestones 2 and 3 only the first table of the first database that has one is audited (§6).
 2. Report folder:
     - *Built location* and the folder does not exist → **error dialog**; the run does not start.
     - *Custom location* and the folder does not exist → **warning dialog** with **Create Folder** and **Cancel**. Create Folder tries to create it (failure → error dialog,
@@ -928,18 +1016,49 @@ Settings belong to the **project**, not the Windows user. They are saved as `Fil
 repository with the report and any teammate can open the same project. The per-user `%APPDATA%\MediQuant\FileAuditor\settings.json` of earlier builds is no longer read or
 written; it is left on disk untouched and is not migrated.
 
-The file holds every input of every direction: server, database, table, path column, ID column, empty-files option, project folder, project stage, audit stage (default Interim),
-custom-location flag, custom location, and the custom file name of the missing-files report (`MissingCustomFileName`, default `FileAuditorMissingReport.txt`). The unindexed
-direction adds its folder list (`ScanFolders`: each folder's path and *Include subfolders* flag), the whitelist (`FileTypes`), the blacklist (`ExcludeTypes`), the grouping choice
-(`GroupByFoundExtension`) and its own custom file name (`UnindexedCustomFileName`, default `FileAuditorUnindexedReport.txt`). A file without them loads with an empty folder list,
-the 15 built-in file types, an empty blacklist, *Listed type* grouping and the default name; a folder entry without a path is dropped, and an invalid entry in either type list is
-dropped on its own while the others are kept. Older files load, but their custom file names fall back to the defaults; no migration is attempted. The remembered answers to the
-three file-type warnings (§6.5.1) and to the varchar warning (§6.1) are not stored either. No credentials. The *Save project settings* checkbox is not stored in it. The file is
-written with a temp file + `File.Move(overwrite: true)`; a save never creates a folder. A `null` value of any kind (a string, a flag, a list, a list element or a folder's path) and
-an undefined enum value fall back, field by field, to that field's default; every other value is kept. The file is read into a `ProjectFile`, a model with nullable members that
-mirrors the JSON (and a `ProjectFileFolder` for each scan folder), and `SettingsStore` maps it to an `AppSettings` that has no nullable members, so nothing else in the app ever
-sees a missing value. The keys keep their names (`ProjectStage` and `AuditStage` among them), enums are written as strings and no `null` is written. Window size and position are
-not saved — the window is fixed-size. The milestone 2 spec (`Docs/Specs/Epic-1-MVP/milestone-2-project-settings-design.md`) has the full prompt texts.
+The file holds every input of every direction: the databases and their tables (`Databases`, below), empty-files option, project folder, project stage, audit stage (default
+Interim), custom-location flag, custom location, and the custom file name of the missing-files report (`MissingCustomFileName`, default `FileAuditorMissingReport.txt`). The
+unindexed direction adds its folder list (`ScanFolders`: each folder's path and *Include subfolders* flag), the whitelist (`FileTypes`), the blacklist (`ExcludeTypes`), the
+grouping choice (`GroupByFoundExtension`) and its own custom file name (`UnindexedCustomFileName`, default `FileAuditorUnindexedReport.txt`). A file without them loads with an
+empty folder list, the 15 built-in file types, an empty blacklist, *Listed type* grouping and the default name; a folder entry without a path is dropped, and an invalid entry in
+either type list is dropped on its own while the others are kept. Older files load, but their custom file names fall back to the defaults; no migration is attempted. The remembered
+answers to the three file-type warnings (§6.5.1) and to the varchar warning (§6.1) are not stored either. No credentials. The *Save project settings* checkbox is not stored in it.
+The file is written with a temp file + `File.Move(overwrite: true)`; a save never creates a folder. A `null` value of any kind (a string, a flag, a list, a list element or a
+folder's path) and an undefined enum value fall back, field by field, to that field's default; every other value is kept. The file is read into a `ProjectFile`, a model with
+nullable members that mirrors the JSON (with `ProjectFileFolder`, `ProjectFileDatabase` and `ProjectFileTable` for the nested entries), and `SettingsStore` maps it to an
+`AppSettings` that has no nullable members, so nothing else in the app ever sees a missing value. The keys keep their names (`ProjectStage` and `AuditStage` among them), enums are
+written as strings and no `null` is written. Window size and position are not saved — the window is fixed-size. The milestone 2 spec
+(`Docs/Specs/Epic-1-MVP/milestone-2-project-settings-design.md`) has the full prompt texts.
+
+**The `Databases` key.** Version 3.0.0 replaces the five keys `Server`, `Database`, `Table`, `PathColumn` and `IdColumn` with one array of databases. Each database holds its
+`Server`, its `Database` and an array `Tables`; each table holds its `Table`, its `PathColumn` and an optional `IdColumn`, which is written only when it is not empty, so no `null`
+is written:
+
+```json
+"Databases": [
+  {
+    "Server": "KDCSQL15",
+    "Database": "InterimBJC_Soarian_DocStorage",
+    "Tables": [
+      { "Table": "_DMS_Generic_Index", "PathColumn": "MQ_FullPath", "IdColumn": "doc_id" },
+      { "Table": "_DMS_Legacy_Index", "PathColumn": "FullPath" }
+    ]
+  }
+]
+```
+
+`AppSettings` holds the list as `DatabaseSettings` and `TableSettings` records with no nullable members; the file shape is `ProjectFileDatabase` and `ProjectFileTable`. The rules
+above apply field by field: a `null` list is empty, a `null` database or table entry is dropped and a `null` string is empty. A database entry whose server and database names are
+both empty, and a table entry whose table and path column are both empty, is dropped; an entry with only one of the pair left empty is loaded as it is, and pre-flight names it
+(§6.1). The comparison behind *nothing has changed* (§8.2) compares the lists by value, in order. `Databases` is one of the properties that make a JSON object a File Auditor
+project (§8.1), so a file that holds only `Databases` opens.
+
+**Opening a 2.0.0 file.** A 2.0.0 file has the five flat keys and no `Databases`, and opens as one database holding one table. When the file has no `Databases` key and at least one
+of `Server`, `Database`, `Table` or `PathColumn` is not empty, the list is the one database (`Server`, `Database`) with its one table (`Table`, `PathColumn`, `IdColumn`); when all
+four are empty, the list is empty. When the file has a `Databases` key, the five old keys are ignored, even if present. The converted settings are the project's baseline (§8.2), so
+merely opening an old file is not a change: nothing is asked and the file on disk is left untouched. The next save writes the new shape, and the old keys are not written again. No
+other migration is done and no message is shown. A 3.0.0 file opened by 2.0.0 shows an empty Server, Database and Table, because 2.0.0 does not know `Databases`; this is accepted,
+since 3.0.0 retires 2.0.0.
 
 ### 8.1 Start-up, opening and closing a project
 
@@ -952,11 +1071,11 @@ not saved — the window is fixed-size. The milestone 2 spec (`Docs/Specs/Epic-1
       the settings properties, so `{"foo":1}` and `{}` are both refused rather than opened as a project of defaults. A file with at least one settings property opens, and
       the properties it lacks take their defaults. The file is read off the UI thread, and the picker's start-folder probe is abandoned after two seconds (the profile
       folder is used instead), so a slow or disconnected drive does not freeze the window.
-    - *File read:* the project is reset as for *Close project*, the file's settings are loaded, and it becomes the project's file. The loaded settings are the baseline for
-      "nothing has changed" (§8.2). The window title does not show the open project.
-- **Close project** runs the save rule, then resets every input to its default, ticks the checkbox, forgets the *No* answer, the untick-warning answer, the three file-type
-  warning answers (§6.5.1), the varchar warning's remembered column (§6.1) and the open file, and clears both Audit groups' statistics and the last run's status (the status bar
-  reads `Enter the required details`, §5.5). It is equivalent to relaunching the app.
+    - *File read:* the project is reset as for *Close project*, the file's settings are loaded, and it becomes the project's file. The loaded settings are the baseline for "nothing
+      has changed" (§8.2). The window title does not show the open project. The SQL Setup tab is selected, with the first database, if the list has one, selected.
+- **Close project** runs the save rule, then resets every input to its default (the Databases and Tables lists become empty), selects the SQL Setup tab, ticks the checkbox, forgets
+  the *No* answer, the untick-warning answer, the three file-type warning answers (§6.5.1), the varchar warning's remembered column (§6.1) and the open file, and clears both Audit
+  groups' statistics and the last run's status (the status bar reads `Enter the required details`, §5.5). It is equivalent to relaunching the app.
 
 ### 8.2 The save rule
 
@@ -1011,22 +1130,23 @@ app icon, and `Assets/Win95Icons/` the Windows 95 icon set. Dialogue icons are t
 never drawn in XAML. Each image the app uses is listed as an `AvaloniaResource` in the `.csproj`. The code folders are:
 
 - `Startup/` — `App`, `Program` and `UnexpectedErrorHandler`, the global exception handler (see *Errors* below).
-- `Views/` — `Main/` (`MainWindow`), `About/` (`AboutWindow`), `Dialogues/` (`MessageDialogueWindow`, `FileTypesDialogueWindow`), `Groups/` (a `UserControl` per group box:
-  Database, File Index Table, Project Settings, Report, Audit, Unindexed Audit) and `Tabs/` (a `UserControl` per audit direction, the content of a tab: `MissingFilesTabView`,
-  `UnindexedFilesTabView`).
-- `ViewModels/` — one view model per view (CommunityToolkit.Mvvm), in the parallel folders `Main/`, `About/`, `Dialogues/` (`MessageDialogueViewModel`, `FileTypesDialogueViewModel`
-  and its row item `FileTypeEntryItem`, which has no view of its own and so stays here), `Groups/` (including `ProjectSettingsViewModel`, which owns the Project Settings group's
-  status message) and `Tabs/` (`MissingFilesTabViewModel`, which owns the direction's *Report empty files* option, its `ReportViewModel` and its `AuditViewModel`;
-  `UnindexedFilesTabViewModel`, which owns the folder list, the two file-type summaries, its `ReportViewModel` and its `UnindexedAuditViewModel`). `Groups/` also holds three types
+- `Views/` — `Main/` (`MainWindow`), `About/` (`AboutWindow`), `Dialogues/` (`MessageDialogueWindow`, `FileTypesDialogueWindow`, `DatabaseDialogueWindow`, `TableDialogueWindow`),
+  `Groups/` (a `UserControl` per group box: Project Settings, Report, Audit, Unindexed Audit) and `Tabs/` (a `UserControl` per tab, its content: `SqlSetupTabView`,
+  `MissingFilesTabView`, `UnindexedFilesTabView`).
+- `ViewModels/` — one view model per view (CommunityToolkit.Mvvm), in the parallel folders `Main/`, `About/`, `Dialogues/` (`MessageDialogueViewModel`,
+  `FileTypesDialogueViewModel`, `DatabaseDialogueViewModel`, `TableDialogueViewModel` and its row item `FileTypeEntryItem`, which has no view of its own and so stays here),
+  `Groups/` (including `ProjectSettingsViewModel`, which owns the Project Settings group's status message) and `Tabs/` (`SqlSetupTabViewModel`, which owns the SQL Setup tab's two
+  lists and their commands; `MissingFilesTabViewModel`, which owns the direction's *Report empty files* option, its `ReportViewModel` and its `AuditViewModel`;
+  `UnindexedFilesTabViewModel`, which owns the folder list, the two file-type summaries, its `ReportViewModel` and its `UnindexedAuditViewModel`). `Groups/` also holds six types
   that are deliberately not a `*ViewModel` (they have no view of their own): `ReportLocationState`, the Report group's shared values, owned by the main window (each direction's
   `ReportViewModel` reads it and adds the direction's file name and, for the Unindexed direction, the grouping choice, so the tabs' Report groups cannot drift apart);
   `AuditStatusBase`, the base of both audit view models and what the status bar binds to (`StatusMessage`, `StatusPercent`, and `IsStopEnabled`, which enables that tab's Stop
-  button); and `ScanFolderItem`, a row of the folder list. `Groups/` also holds the Audit group's statistics helpers, each deliberately not a view model: `RecentRate`, the
-  30-second exponentially weighted rate with its 5-second warm-up and the formatter of the *Files/second* text; `RemainingEstimator`, which owns a `RecentRate` and turns progress
-  samples into the Remaining text (§5.4); and `TimeText`, the one overflow-safe `hh:mm:ss` formatter that Elapsed and Remaining share. `Main/` also holds `AuditRun` and its two
-  subclasses `MissingAuditRun` and `UnindexedAuditRun`, which carry one direction's run (progress object, phase text, refresh, result text, and the finished dialogue's first
-  line and figures line) for `MainWindowViewModel`. `MainWindowViewModel` routes Start and View Report to the selected tab's direction and Stop and the status bar to the
-  running one.
+  button); `ScanFolderItem`, a row of the folder list; `DatabaseItem` and `TableItem`, a row of each of the SQL Setup tab's two lists; and `SetupStatus`, the status-bar values of
+  that tab, an `AuditStatusBase` with no audit behind it. `Groups/` also holds the Audit group's statistics helpers, each deliberately not a view model: `RecentRate`, the 30-second
+  exponentially weighted rate with its 5-second warm-up and the formatter of the *Files/second* text; `RemainingEstimator`, which owns a `RecentRate` and turns progress samples
+  into the Remaining text (§5.4); and `TimeText`, the one overflow-safe `hh:mm:ss` formatter that Elapsed and Remaining share. `Main/` also holds `AuditRun` and its two subclasses
+  `MissingAuditRun` and `UnindexedAuditRun`, which carry one direction's run (progress object, phase text, refresh, result text, and the finished dialogue's first line and figures
+  line) for `MainWindowViewModel`. `MainWindowViewModel` routes Start and View Report to the selected tab's direction and Stop and the status bar to the running one.
 - `Services/` — `Settings/` (`SettingsStore`, a static class that maps a settings file to and from `AppSettings` through `ProjectFile`, at a path it is given, and never creates a
   folder; `ProjectSettingsService`, which holds the open project's file path and baseline settings and runs the save rule of §8.2 with its prompts, returning a `SavePointResult`
   that says whether the triggering operation may proceed and whether the checkbox is to be ticked; it also remembers the three file-type warning answers of §6.5.1), `Sql/`
@@ -1037,22 +1157,23 @@ never drawn in XAML. Each image the app uses is listed as an `AvaloniaResource` 
   `AuditRunner` and `UnindexedAuditRunner`, pre-flight checker, `PathKeySet`, the 128-bit-hash set of the Missing Files audit's de-duplication keys (§6.2), and the progress types
   including `AuditProgress`, whose counters the reader and the checks write while the screen reads them, and `UnindexedProgress`, which also keeps the scan clock of §5.4a),
   `Reporting/` (the two report builders, `ReportFormat` with the formatting they share, writer and path resolver) and `Dialogues/` (dialogue service, which also offers a
-  three-button choice returning a `DialogueChoices`, the finished dialogue and the failed-run error dialogue, the *Open Project* file picker, the File Types dialogue and
-  `WindowAttention`, the static class that plays the end-of-run sound and flashes the main window's taskbar button through `MessageBeep` and `FlashWindowEx`, §5). Stateless
-  services are static classes (§12). Return `ErrorOr<T>` for expected failures.
-- `Models/` — plain data, with no behaviour worth a service. `Settings/` (`AppSettings`, the settings record with no nullable members; `ProjectFile` and `ProjectFileFolder`, the
-  nullable JSON shape of §8; `ScanFolder`; and `SavePointResult`), `Auditing/` (`AuditQuery`, `PathQuery`, `IndexRow`, `RowCounts`, `CheckResult`, `MappedOutcome`, `AuditRequest`,
-  `PreflightResult`, `ScannedFile` and `UnverifiedFolder`), `Dialogues/` (`ProjectFilePick`, the *Open Project* picker's result) and `Reporting/` (`AuditReport`, `UnindexedReport`
-  and `ReportPath`).
+  three-button choice returning a `DialogueChoices`, the finished dialogue and the failed-run error dialogue, the *Open Project* file picker, the File Types, Database and Table
+  dialogues and `WindowAttention`, the static class that plays the end-of-run sound and flashes the main window's taskbar button through `MessageBeep` and `FlashWindowEx`, §5).
+  Stateless services are static classes (§12). Return `ErrorOr<T>` for expected failures.
+- `Models/` — plain data, with no behaviour worth a service. `Settings/` (`AppSettings`, the settings record with no nullable members; `ProjectFile`, `ProjectFileFolder`,
+  `ProjectFileDatabase` and `ProjectFileTable`, the nullable JSON shape of §8; `DatabaseSettings` and `TableSettings`, a database and one of its tables; `ScanFolder`; and
+  `SavePointResult`), `Auditing/` (`IndexTarget`, the one table a run audits, picked by `IndexTarget.First`; `AuditQuery`, `PathQuery`, `IndexRow`, `RowCounts`, `CheckResult`,
+  `MappedOutcome`, `AuditRequest`, `PreflightResult`, `ScannedFile` and `UnverifiedFolder`), `Dialogues/` (`ProjectFilePick`, the *Open Project* picker's result) and `Reporting/`
+  (`AuditReport`, `UnindexedReport` and `ReportPath`).
 - `Common/` — `GlobalUsings.cs`; `Constants/` (every enum, one file each, in a folder named for the area it serves and with a plural type name: `Auditing/` `AuditDirections`, the
-  directions `Missing` and `Unindexed`, whose member names the report file names are tied to, and `CheckOutcomes`; `Dialogues/` `DialogueChoices` and `DialogueIcons`; `Reporting/`
-  `AuditResultKinds`; `Settings/` `ProjectStages` and `AuditStages`); `Errors/` (the custom `Error` definitions: audit, query, report, settings, SQL); `Extensions/`
-  (`ClassicWindow` helpers); `Links/` (`HelpLinks`, the user-guide address); `Serialisation/` (the source-generated settings JSON context, `SettingsJsonContext`, which serialises
-  `ProjectFile`).
+  directions `Missing` and `Unindexed`, whose member names the report file names are tied to, and `CheckOutcomes`; `Dialogues/` `DialogueChoices`, `DialogueIcons` and
+  `SetupFields`, the fields of the two SQL Setup dialogues; `Reporting/` `AuditResultKinds`; `Settings/` `ProjectStages` and `AuditStages`); `Errors/` (the custom `Error`
+  definitions: audit, query, report, settings, setup, SQL); `Extensions/` (`ClassicWindow` helpers); `Links/` (`HelpLinks`, the user-guide address); `Serialisation/` (the
+  source-generated settings JSON context, `SettingsJsonContext`, which serialises `ProjectFile`).
 
-Services are wired by hand in `App`; there is no dependency-injection container. `MainWindow.axaml` composes the shared group-box views (the Database and File Index Table groups
-in a two-column grid) and the tab control (each tab's content is a `Tabs/` view) and holds the menu bar and status bar; it stays at 100 lines or fewer by pushing content into the
-group-box and tab `UserControl`s. `ReportPathResolver.Resolve` takes the settings and an `AuditDirections`, so a direction's report name comes from one place.
+Services are wired by hand in `App`; there is no dependency-injection container. `MainWindow.axaml` composes the Project Settings group-box view and the tab control (each tab's
+content is a `Tabs/` view) and holds the menu bar and status bar; it stays at 100 lines or fewer by pushing content into the group-box and tab `UserControl`s.
+`ReportPathResolver.Resolve` takes the settings and an `AuditDirections`, so a direction's report name comes from one place.
 
 **Errors.** Services return `ErrorOr<T>`: expected failures (bad input, SQL errors, an unwritable report, unreadable settings) are values with custom errors from
 `Common/Errors/`, not exceptions. Exceptions are caught at the boundary where they occur (SQL, file system) and translated into errors or check outcomes. SQL access is
@@ -1244,25 +1365,58 @@ subfolders* column at the left of the folder list (moved to the right in milesto
 Reset only for File types), a custom report location hiding the project folder and stage options (disabled instead in milestone 4.1), *Unverified* in the first statistics
 column, and the Database and File Index Table groups side by side (a trial the user may reverse).
 
+Epic 3, milestone 1 (the SQL Setup tab; [`milestone-1-sql-setup-tab-design.md`](Epic-3-Team-Feedback/milestone-1-sql-setup-tab-design.md) is its spec). The team's feedback for
+version 3.0.0 is that one project can have several index tables, in several databases or on several servers.
+
+Settled with the user: a new first tab, **SQL Setup**, to the left of the audit tabs, and the name *SQL Setup* (the user's choice of the two offered); two linked lists, Databases
+above and the selected database's Tables below, each edited in a small modal dialogue like the File Types dialogue (approach A of the three offered); the Database and File Index
+Table groups removed from the top of the window and the Project Settings group kept; the list saved in the project file; a 2.0.0 project file never opening with no database; and
+the window's height still set by the Missing Files tab (§5).
+
+Decided by Claude, for the user to check: the lists' columns, buttons, order of adding, four-row height, summary line and removal question (§5.1); the dialogues' checks, their
+order, the duplicate rule and the messages (§5.1a); a 2.0.0 file opened as one database holding one table, and its old keys ignored when `Databases` is present (§8); the error at
+Start for a database with no tables instead of a disabled Start (§5.8, §6.1); the first table of the first database as the stopgap until milestones 2 and 3 (§6); the varchar
+warning's remembered column keeping its key (§6.1); *Open project...* and *Close project* selecting the SQL Setup tab (§8.1); and the status-bar wording (§5.5).
+
+Decided while building (the milestone's ledger, [`milestone-1-ledger.md`](../Ledgers/Epic-3-Team-Feedback/milestone-1-ledger.md), records each with what it costs if wrong): the
+access-key letters (§11); the Tables group's header being a `TextBlock`, so an underscore in a name shows literally; the two lists being focusable and handing their focus to a row
+(§5.1); *Edit* changing the row in place, with the dialogue compared against every other row so that an unchanged edit is accepted; a double-click editing only on a row; the
+message of an empty list at Start (§6.1); the dialogues' widths of 400 and 440 pixels with their height following their content; and the window's 561-pixel height (§11).
+
 ## 11. Left to the builder
 
 Concurrency mechanism and degree; UI refresh interval; exact window dimensions; access-key letters; how dialogs are implemented on Classic.Avalonia; icon artwork.
 
 Settled by the build (milestone 1), with no change in behaviour (milestone 4's additions are marked):
 
-- **Access keys:** *Browse...* is `B`, *Start* is `A` (St **a**rt) and *Stop* is `O` (St **o**p); `R` and `M` were already taken by neighbouring labels. The *OK* and *Cancel*
-  buttons in message dialogues carry no access keys, as with Win9x message boxes (Enter and Esc).
+- **Access keys (the letter map, re-checked across the whole window in Epic 3's milestone 1):** a letter is unique among the controls that can be on screen together, which are the
+  menu bar, the Project Settings group and the selected tab. Each dialogue is a scope of its own, and a menu's items answer only while it is open, so the *File* items may repeat
+  the letters of the Start, Stop and View Report buttons. Menu bar: *File* `F` and *Help* `H`; *File* items *Open project...* `P`, *Close project* `C`, *Start* `T`, *Stop* `O`,
+  *View Report* `V`, *Exit* `X`; *Help* items *Help Topics* `H` and *About File Auditor* `A`. Project Settings group: *Save project settings* `G`. SQL Setup tab: the *Server* list
+  `S`, the *Table* list `T`, the Databases *Add...* `D` and *Edit...* `I`; the two *Remove* buttons and the Tables *Add...* and *Edit...* carry none (the list keys take their
+  letters, and `D` went to the Databases *Add...*). Missing Files tab: *Report empty (zero-byte) files as missing* `Y`, then the Report group (on both direction tabs) *Use a custom
+  report location and file name* `U`, *Project folder* `J`, *Sample* `M`, the Project Stage *Final* `N`, *Interim* `R`, the Audit Stage *Final* `L`, *Location* `C`, *Browse...*
+  `B`, *File name* `E`, then the Audit group *View Report* `V`, *Start* `T` and *Stop* `O`. Unindexed Files tab: *File types* `Y` and *Exclude* `X` (below), the Report and Audit
+  letters above. Database dialogue: *Server* `S`, *Database* `D`. Table dialogue: *Table* `T`, *Path column* `P`, *ID column* `I`. The *OK* and *Cancel* buttons in message
+  dialogues carry no access keys, as with Win9x message boxes (Enter and Esc); a message dialogue's other buttons carry one where the command is named (*Create Folder* `C`,
+  *Overwrite* `O`, *Continue* `C`, *View Report* `V`). No scope holds a letter twice.
 - **Default button:** *Start* is the window's default button, so Enter starts an audit.
 - **Dialogues:** every message dialogue uses the custom `MessageDialogueWindow` (a `ClassicWindow` with icon, message and right-aligned buttons), because Classic.Avalonia's
   own message box cannot take custom button text. The one editing dialogue, `FileTypesDialogueWindow` (milestone 4), is a `ClassicWindow` of its own with the same conventions:
   modal, fixed-size, centred on its owner, buttons along the bottom right.
 - **Number and time formatting in the report:** counts are formatted `N0` with the invariant culture, so reports diff identically on any machine; elapsed time is shown in
   total hours (at least two digits), not rolled over into days.
-- **Window size and access keys (milestone 4, size revised in 4.1, 5 and Epic 2's 1):** the window is 640 × 668 pixels (outer), measured at the current display scale (651 in
-  milestone 5, which cut the Audit group from four rows to three; 668 again once Epic 2's milestone 1 added the fourth row); the tab control fills the remaining row. On the
-  Unindexed tab, *File t_ypes:* is `Y` and *E_xclude:* is `X`; *Add...*, *Remove*, both *Edit...* buttons and the *Group file types by* radios carry none, because every letter is
-  taken. In the File Types dialogue *New*, *Edit*, *Delete* and *Clear* (milestone 4.1) and *Reset* are `N`, `E`, `D`, `L` and `R`, and *OK* and *Cancel* carry none. In the Project
-  Settings group the checkbox's access key is `G`; its label no longer says *with the report*, which the status message covers.
+- **Window size (milestone 4, revised in 4.1, 5, Epic 2's 1 and Epic 3's 1):** the window is 640 × 561 pixels (outer), measured at 100 % display scale and the current theme (651 in
+  milestone 5, which cut the Audit group from four rows to three; 668 from Epic 2's milestone 1, which added the fourth row until Epic 3's milestone 1 removed the top row of two
+  groups). The Database and File Index Table row took about 107 pixels: the File Index Table group, the taller of the two, was three 23-pixel input rows with two 6-pixel gaps (81),
+  the group's 4-pixel inner margin on both sides (8) and 2-pixel outer margin on both sides (4), its header and borders (about 14) and the 2-pixel spacing under the row, which
+  comes to 109. The running app, on the Missing Files tab, measured 107 (the Audit group's bottom edge 116 pixels above the bottom of the tab's content area, the same inset that
+  tab had in the 668-pixel window), and the two agree within the 4-pixel tolerance, so 668 − 107 = 561. The tab control fills the remaining row. The SQL Setup tab ends about 210
+  pixels above the tab's bottom, so it fits without scrolling, and the Unindexed tab scrolls as before.
+- Access keys of the Unindexed tab and the dialogues: on the Unindexed tab, *File t_ypes:* is `Y` and *E_xclude:* is `X`; *Add...*, *Remove*, both *Edit...* buttons and the *Group
+  file types by* radios carry none, because every letter is taken. In the File Types dialogue *New*, *Edit*, *Delete* and *Clear* (milestone 4.1) and *Reset* are `N`, `E`, `D`, `L`
+  and `R`, and *OK* and *Cancel* carry none. In the Project Settings group the checkbox's access key is `G`; its label no longer says *with the report*, which the status message
+  covers.
 - **Concurrency and memory (milestone 4):** up to 16 folder listings at once; index paths held as 128-bit MD5 hashes (§6.5.2); the statistics refresh every 250 ms.
 - **Progress bar (milestone 4):** the Unindexed audit's moving block (§5.4a) is drawn by the view from a timer-driven column split, because the theme's marquee has a blank gap.
 - **Full-path validation:** a path is accepted as absolute only if `Path.IsPathFullyQualified` says so, so `C:x` and `\x` (which would resolve against the application's

@@ -260,24 +260,24 @@ can be verified before the new tab exists.
 **Files:**
 - Modify: `Source/FileAuditor/Views/Main/MainWindow.axaml`, `Docs/Specs/1-file-auditor-master-design.md`, `Docs/Ledgers/Epic-3-Team-Feedback/milestone-1-ledger.md`
 
-- [ ] **Step 1: Re-measure the window's height.** Run the app on the Missing Files tab with the Report group in both states and the Audit group after a run (or with figures
+- [x] **Step 1: Re-measure the window's height.** Run the app on the Missing Files tab with the Report group in both states and the Audit group after a run (or with figures
   as wide as `9,999,999 (9,999,999)` if no run is possible), and find the smallest outer height at which nothing on that tab is clipped and there is no dead space, at the current
   display scale. Set `Height` and `d:DesignHeight` in `MainWindow.axaml`. Check that the SQL Setup tab fits without scrolling at that height, and that the Unindexed tab still
   scrolls as before. Screenshot all three tabs; note the height in the ledger.
 
-- [ ] **Step 2: Check the access keys** across the whole window (menu, Project Settings, all three tabs): every letter unique, and Alt+letter reaches the intended control on
+- [x] **Step 2: Check the access keys** across the whole window (menu, Project Settings, all three tabs): every letter unique, and Alt+letter reaches the intended control on
   each tab. Fix any clash.
 
-- [ ] **Step 3: Amend the SDD** in the sections the spec's §8 lists: §5 (the two layout diagrams redrawn with the SQL Setup tab first and no Database / File Index Table row; the
+- [x] **Step 3: Amend the SDD** in the sections the spec's §8 lists: §5 (the two layout diagrams redrawn with the SQL Setup tab first and no Database / File Index Table row; the
   tab list; the height), §5.1 and §5.2 replaced by a *SQL Setup tab* section (its lists, dialogues, checks, removal, summary; §5.2's Path column and ID column rules kept, now
   per table), §5.5 (the SQL Setup status), §5.6 and §5.8 (Start and View Report with SQL Setup selected; the Start condition), §6.1 step 1 (the list checks of Task 4), §8 (the
   `Databases` key, the null rules, the 2.0.0 conversion), §9 (the new and deleted types and `IndexTarget`), §11 (the measured height, the new access keys), §10 (this milestone's
   decisions, the user's and Claude's marked apart, citing the spec), and the list of approved mock-ups (`sql-setup-tab.html`). State in §6 that until milestones 2 and 3 the audits
   use the first table of the first database. Bump nothing else. Wrap at 180 characters and measure.
 
-- [ ] **Step 4: Validate.** `dotnet clean MediQuant.FileAuditor.slnx; dotnet build MediQuant.FileAuditor.slnx`: 0 errors, no new warnings.
+- [x] **Step 4: Validate.** `dotnet clean MediQuant.FileAuditor.slnx; dotnet build MediQuant.FileAuditor.slnx`: 0 errors, no new warnings.
 
-- [ ] **Step 5: Commit** `docs(📝): record the SQL Setup tab in the design` (plus the `.axaml` height change as `fix(🐛)` or folded in as `feat(✨)`, the implementer's call,
+- [x] **Step 5: Commit** `docs(📝): record the SQL Setup tab in the design` (plus the `.axaml` height change as `fix(🐛)` or folded in as `feat(✨)`, the implementer's call,
   recorded in the ledger).
 
 ### After the tasks
