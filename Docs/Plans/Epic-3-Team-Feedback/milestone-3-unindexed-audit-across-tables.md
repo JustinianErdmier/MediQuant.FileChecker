@@ -114,12 +114,12 @@ milestone's verification ends.
 - [x] **Step 4: Look up every table in pre-flight.** In `PreflightChecker.RunAsync` both directions pass `IndexTarget.All(settings)` to `ConfirmVarcharAsync`; correct the comment
   above it.
 - [x] **Step 5: Build clean and commit.** `feat(✨): check files on disk against every listed table`
-- [ ] **Step 6: Verify the run** (controller). Start on Unindexed Files: the varchar warning is today's one-column text (IndexB's `FullPath`); *Continue* gives the expected totals
+- [x] **Step 6: Verify the run** (controller). Start on Unindexed Files: the varchar warning is today's one-column text (IndexB's `FullPath`); *Continue* gives the expected totals
   above. Press Start on Missing Files: no varchar warning, because the tabs share the remembered answers.
-- [ ] **Step 7: Verify the failures** (controller), deleting the report first each time and confirming it is not recreated. Add `dbo.IndexD` (`FilePath`): the error names
+- [x] **Step 7: Verify the failures** (controller), deleting the report first each time and confirming it is not recreated. Add `dbo.IndexD` (`FilePath`): the error names
   `(localdb)\MSSQLLocalDB/FileAuditorM3A.dbo.IndexD` as `char(50)`, and *Index paths* is 0. Replace it with `dbo.IndexE` (`BadPath`) in `FileAuditorM3B`, whose value fails only
   when read: the error is SQL Server's divide-by-zero message, a blank line and `Table: (localdb)\MSSQLLocalDB/FileAuditorM3B.dbo.IndexE`, and *Index paths* stays at 4. Remove it.
-- [ ] **Step 8: Verify the status and Stop** (controller). Hold an exclusive lock on IndexC from a second connection for a minute (`BEGIN TRAN; SELECT 1 FROM dbo.IndexC WITH
+- [x] **Step 8: Verify the status and Stop** (controller). Hold an exclusive lock on IndexC from a second connection for a minute (`BEGIN TRAN; SELECT 1 FROM dbo.IndexC WITH
   (TABLOCKX, HOLDLOCK); WAITFOR DELAY '00:01:00'; ROLLBACK`), then Start: the status reads `Loading the index (table 3 of 3)...` with *Index paths* at 3. Stop: status `Stopped`, no
   dialogue, no report.
 
@@ -138,7 +138,7 @@ milestone's verification ends.
 - [x] **Step 2: Use it in the Unindexed report.** `UnindexedReportBuilder.AddHeader` calls it with `IndexTarget.All(settings)` and `false` in place of `AddConnectionLines`.
 - [x] **Step 3: Remove what is now unused:** `ReportFormat.AddConnectionLines` and `IndexTarget.First`. Confirm no caller is left.
 - [x] **Step 4: Build clean and commit.** `feat(✨): name every table in the unindexed report`
-- [ ] **Step 5: Verify both reports** (controller). The Unindexed report's header lists IndexA, IndexB and IndexC, each with its `Path column:` line and no ID column, then
+- [x] **Step 5: Verify both reports** (controller). The Unindexed report's header lists IndexA, IndexB and IndexC, each with its `Path column:` line and no ID column, then
   `Folders:`; its Summary matches the screen and only `none.txt` is listed. The Missing report's `Tables:` block still has its aligned `ID column:` parts.
 
 ### Task 3: The SDD
@@ -146,10 +146,10 @@ milestone's verification ends.
 **Files:**
 - Modify: `Docs/Specs/1-file-auditor-master-design.md`, `Docs/Ledgers/Epic-3-Team-Feedback/milestone-3-ledger.md`, this plan (ticks)
 
-- [ ] **Step 1: Amend the SDD** as the spec's §7 lists: §1 (both directions over several tables, exact mirrors), §5.4a (*Index paths* across tables), §5.5 (the loading status),
+- [x] **Step 1: Amend the SDD** as the spec's §7 lists: §1 (both directions over several tables, exact mirrors), §5.4a (*Index paths* across tables), §5.5 (the loading status),
   §6.5.2 (every type first, then one set from every table, the filter per table), §6.5.4 (stop and failure while any table loads, the SQL error naming its table), §7.1 (the
   header's `Tables:` block, with the spec's example) and §10 (the user's decisions and Claude's marked apart, from the spec and the ledger's rulings). Also §6's introduction, §6.1
   (the Unindexed direction's varchar lookups), §6.2 and §9 (`IndexTarget.First` gone, `AddTableLines`, `SqlErrors.WithTable`). No text may still say that an audit reads only the
   first table, except as history in §10.
-- [ ] **Step 2: Check the wrap and the encoding** of every changed Markdown file.
-- [ ] **Step 3: Commit.** `docs(📝): record the Unindexed Files audit across tables in the design`
+- [x] **Step 2: Check the wrap and the encoding** of every changed Markdown file.
+- [x] **Step 3: Commit.** `docs(📝): record the Unindexed Files audit across tables in the design`

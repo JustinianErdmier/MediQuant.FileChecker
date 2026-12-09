@@ -20,12 +20,21 @@ wrong, the defects found in the plan, what is still outstanding and when to revi
   passed through it becomes a failure, as it did. Cost if wrong: none for the errors that reach it today (query and read errors).
 - **Task 1 — a cancellation checked after the load loop is kept.** The token is tested once more after the last table is read, as before, so a stop that arrives as the last read
   finishes still returns `StoppedBeforeChecking`. Cost if wrong: none.
-- **Task 2 — the Unindexed report's second line is the path column alone.** Without ID columns Path column: <column> is indented two spaces past the value column with no padding,
-  as the brief says. Cost if wrong: a header line a few characters different from what the spec's example shows.
 
 ## Verification
 
-- **Task 1, Steps 1 to 5:** `dotnet build MediQuant.FileAuditor.slnx` finished with 0 warnings and 0 errors. Steps 6 to 8 are the controller's, after Task 2.
+- **Task 1, Steps 1 to 5:** `dotnet build MediQuant.FileAuditor.slnx` finished with 0 warnings and 0 errors.
+- **Task 1, Steps 6 to 8, and Task 2, Step 5:** run by the controller in the app, against the LocalDB fixture.
+- **Unindexed run:** one varchar warning, for the one column `FullPath`; Total files 5, Excluded 1, Index paths 4, Indexed 4, Unindexed 1 (`none.txt`), Unverified 0; the report
+  header's `Tables:` block listed the three tables with their path columns only. A Missing Files run after it showed no varchar warning, and its `Tables:` block kept its aligned
+  `ID column:` parts.
+- **Refused third table:** the `char(50)` error named `(localdb)\MSSQLLocalDB/FileAuditorM3A.dbo.IndexD`, *Index paths* read 0 and no report was written.
+- **Table failing while loading:** the error read `Divide by zero error encountered.`, a blank line and `Table: (localdb)\MSSQLLocalDB/FileAuditorM3B.dbo.IndexE`; *Index paths*
+  read 4 and no report was written.
+- **IndexC locked:** the status read `Loading the index (table 3 of 3)...` and *Index paths* 3; the *Stop* button gave `Stopped`, with no dialogue and no report.
+- **Fixture:** the fixture databases and folder were removed afterwards.
+- **Task 3:** the SDD was amended and the Markdown wrap and encoding checked; `dotnet build MediQuant.FileAuditor.slnx` finished with 0 warnings and 0 errors after the two
+  code-comment fixes.
 
 ## Plan defects
 
@@ -33,7 +42,10 @@ None yet.
 
 ## Outstanding
 
-- **After Task 2:** run Task 1, Steps 6 to 8, against the LocalDB fixture, together with Task 2's checks.
+- **For a manual check:** an injected Esc did not stop a run, with the app in the foreground, as the Epic 1 and 2 ledgers also recorded; it is older than this milestone and needs a
+  manual check.
+- **For the user to judge:** a path stored with a leading space is *Indexed* by the Unindexed audit, which trims, but *Invalid characters in path* in the Missing Files audit, which
+  does not (SDD §6.2, §6.5.2); an existing design difference between the two audits.
 
 ## Incidents
 

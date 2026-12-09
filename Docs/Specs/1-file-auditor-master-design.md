@@ -8,9 +8,10 @@ On almost every MediQuant project that has documents on disk, the team builds a 
 usually an ID). **File Auditor** confirms that every file the index table points to actually exists on disk, and writes a plain-text **report** that is committed to the
 project's version-control repository as a record of the audit.
 
-Milestone 4 adds the reverse question as a second **direction**: *is every file on disk in the index table?* The **unindexed files audit** walks one or more folders and
-reports every document whose full path is not in the index table's path column. The two directions share the window's inputs and the report location, each has its own tab (§5) and
-each writes its own report (§7).
+Milestone 4 adds the reverse question as a second **direction**: *is every file on disk in the index table?* The **unindexed files audit** walks one or more folders and reports
+every document whose full path is not in an index table's path column. With several index tables (the SQL Setup tab, §5.1), in several databases or on several servers, both
+directions cover every listed table and stay exact mirrors of each other: a file on disk is *indexed* when at least one table holds its path, and *unindexed* only when none does.
+The two directions share the window's inputs and the report location, each has its own tab (§5) and each writes its own report (§7).
 
 File Auditor is a rewrite of the old WinForms .NET Framework tool *File Checker* (kept read-only under `OriginalSource/` for reference). The rewrite keeps the core job and
 changes almost everything around it:
@@ -446,16 +447,16 @@ The Audit group sits at the bottom of its tab, below the Report group; each dire
 
 The Unindexed Files tab has its own group (headed *Audit*, `UnindexedAuditView`) at the bottom of the tab. It holds:
 
-- Read-only statistics in three columns and three rows: **Total files**, **Excluded** and **Index paths** on the left; **Indexed**, **Unindexed** and **Unverified** in the centre;
-  **Elapsed** and **Files/second** on the right (its third row is empty). There is **no Remaining**, neither label nor value, because the walk has no up-front count and so the
-  total is not known until it ends. *Total files* is the files found so far, each of which is checked the moment it is found, so Total files = Indexed + Unindexed; *Unverified*
-  counts folders that could not be listed, links not followed and entries that could not be classified (§6.5.3), and is never part of Total files. *Excluded* is the files the
-  walk met and skipped because no *File types* entry matches them or an *Exclude* entry does (§6.5.3); it is never part of Total files, and counts up live during the walk.
-  *Index paths* is the number of distinct paths loaded from the index to compare against (§6.5.2); it counts up live during `Loading the index...` and is final once the walk
-  begins. Counts, times and the rate are formatted as in §5.4; Files/second is Total files over Elapsed and stays blank until a full second has elapsed, and once the run has
-  scanned for 5 seconds it shows the recent rate in parentheses as well (§5.4). The Unindexed recent rate is files found per second of **scan** time, timed by a scan clock on
-  `UnindexedProgress` that starts when the folder walk begins, so loading the index (which can take minutes) does not use up the warm-up. The whole-run figure stays on wall time.
-  All are blank before the first run.
+- Read-only statistics in three columns and three rows: **Total files**, **Excluded** and **Index paths** on the left; **Indexed**, **Unindexed** and **Unverified** in the
+  centre; **Elapsed** and **Files/second** on the right (its third row is empty). There is **no Remaining**, neither label nor value, because the walk has no up-front count and so
+  the total is not known until it ends. *Total files* is the files found so far, each of which is checked the moment it is found, so Total files = Indexed + Unindexed; *Unverified*
+  counts folders that could not be listed, links not followed and entries that could not be classified (§6.5.3), and is never part of Total files. *Excluded* is the files the walk
+  met and skipped because no *File types* entry matches them or an *Exclude* entry does (§6.5.3); it is never part of Total files, and counts up live during the walk. *Index paths*
+  is the number of distinct paths loaded from the index to compare against, every table together, so a path that two tables hold counts once (§6.5.2); it counts up live during
+  `Loading the index...`, across the tables in turn, and is final once the walk begins. Counts, times and the rate are formatted as in §5.4; Files/second is Total files over
+  Elapsed and stays blank until a full second has elapsed, and once the run has scanned for 5 seconds it shows the recent rate in parentheses as well (§5.4). The Unindexed recent
+  rate is files found per second of **scan** time, timed by a scan clock on `UnindexedProgress` that starts when the folder walk begins, so loading the index (which can take
+  minutes) does not use up the warm-up. The whole-run figure stays on wall time. All are blank before the first run.
 - A progress bar. While a run is under way it shows a **moving block** a fifth of the track wide that crosses a sunken track from left to right and starts again, moved by the 250
   ms refresh timer, instead of a fill that would read as a percentage of an unknown total. When the run ends the bar is full (and the status bar's percentage pane reads `100%`);
   before the first run it is empty. Classic.Avalonia's own indeterminate marquee was not used: it is blank for about 2.4 seconds of every 5-second cycle and its animation cannot
@@ -466,12 +467,12 @@ The Unindexed Files tab has its own group (headed *Audit*, `UnindexedAuditView`)
 
 One status bar for the window, with two sunken panes: a message pane that fills the width (`Ready`, `Counting files...`, `Loading the index...`, `Checking files...`, `Writing
 report...`, `Completed`, `Stopped`, `Failed`) and a fixed-width percentage pane at the right edge. **While an audit runs**, the bar shows that run's phase and percentage whichever
-tab is selected, so switching tabs never hides a run. **Otherwise** it shows the selected tab's own state: with no run on that tab, the message reads `Ready` only while that tab's
-**Start** is enabled, and `Enter the required details` while it is not. Once a run has ended, its result (`Completed`, `Stopped` or `Failed`) stays on that tab until its next run
-starts. Each tab keeps its own last result. On the SQL Setup tab, which has no audit, the message reads `Ready` while at least one table is listed under any database and `Enter the
-required details` while none is, and the percentage pane is empty; a run in progress still shows its own phase there.
-A Missing Files run over several tables reads `Checking files (table <i> of <n>)...` while it reads table <i>, so a long run shows where it is; with one table it reads `Checking
-files...`.
+tab is selected, so switching tabs never hides a run. **Otherwise** it shows the selected tab's own state: with no run on that tab, the message reads `Ready` only while that
+tab's **Start** is enabled, and `Enter the required details` while it is not. Once a run has ended, its result (`Completed`, `Stopped` or `Failed`) stays on that tab until its next
+run starts. Each tab keeps its own last result. On the SQL Setup tab, which has no audit, the message reads `Ready` while at least one table is listed under any database and `Enter
+the required details` while none is, and the percentage pane is empty; a run in progress still shows its own phase there. A Missing Files run over several tables reads `Checking
+files (table <i> of <n>)...` while it reads table <i>, so a long run shows where it is; with one table it reads `Checking files...`. An Unindexed Files run reads `Loading the index
+(table <i> of <n>)...` while it reads the paths of table <i>, and `Loading the index...` with one table and while the tables' column types are checked.
 
 ### 5.6 Menu bar
 
@@ -524,9 +525,8 @@ stop-and-exit question (§6.4).
 
 ## 6. Running an audit
 
-The Missing Files audit covers **every listed table** of every database, in list order, in one run (§6.2). The Unindexed Files audit still runs against **the first table of the
-first database that has one** (`IndexTarget.First`), as 2.0.0 ran against its one table, until milestone 3 of Epic 3 makes it cover every table too; its report is unchanged, and
-the other entries are saved and shown but not audited by it. The pre-flight checks of §6.1 look at every entry.
+Both audits cover **every listed table** of every database, in list order, in one run. The Missing Files audit streams the tables' rows in turn and checks each file they name
+(§6.2); the Unindexed Files audit loads every table's paths into one index set and checks the files on disk against it (§6.5.2). The pre-flight checks of §6.1 look at every entry.
 
 ### 6.1 Pre-flight checks (on Start, before touching the database, but for the path column type lookups)
 
@@ -535,8 +535,7 @@ the other entries are saved and shown but not audited by it. The pre-flight chec
    two tabs' custom file names must also differ (ignoring case), since both reports are written to that one location and would overwrite each other. For the Unindexed direction the
    checks of §6.5.1 run after the identifier, Project folder and file-name checks above and before the rest of this step. The database list is checked before anything else in this
    step, and the first problem found is shown, in this order:
-    - no database is listed: `Add a database and a table on the SQL Setup tab.` Start is disabled while no table is listed, so a Start that bypasses the button is the only way
-      here; milestone 3 may reword it;
+    - no database is listed: `Add a database and a table on the SQL Setup tab.` Start is disabled while no table is listed, so only a Start that bypasses the button gets here;
     - a database that has no tables: `The database '<server>/<database>' has no tables. Add a table to it or remove it.`, naming the first such database in list order;
     - a database whose server or database name is empty (only a hand-edited project file can hold one, since the dialogue refuses it): `A database in the list has no server or no
       database name: '<server>/<database>'.`;
@@ -544,8 +543,7 @@ the other entries are saved and shown but not audited by it. The pre-flight chec
       example `'<text>' is not a valid table or column name.`, a blank line, then the lines `Database: <server>/<database>` and `Table: <table>`, so the message names the entry it
       concerns. The names shown are trimmed. Server and database names are checked only for being filled in, as 2.0.0 did, and a wrong one is reported by the connection when the
       run connects.
-   Every entry of the list is checked, since the Missing Files audit reads every table and the Unindexed Files audit, until milestone 3, reads the first table of the first database
-   that has one (§6).
+   Every entry of the list is checked, since both audits read every table (§6).
 2. Report folder:
     - *Built location* and the folder does not exist → **error dialog**; the run does not start.
     - *Custom location* and the folder does not exist → **warning dialog** with **Create Folder** and **Cancel**. Create Folder tries to create it (failure → error dialog,
@@ -555,14 +553,13 @@ the other entries are saved and shown but not audited by it. The pre-flight chec
 3. Report file already exists (either mode):
     - if it is read-only → **error dialog**, run does not start;
     - otherwise → **warning dialog** with **Overwrite** and **Cancel**.
-4. **varchar path column warning** (both tabs), the last check, so a Start that would fail for another reason never reaches the database. It looks at every table for the Missing
-   Files audit and, until milestone 3, only at the first table (`IndexTarget.First`) for the Unindexed one, which reads no other. For each such table whose answer is not already
-   remembered (below), the path column's type is read with the lookup the runs use (`IndexTableReader.ReadPathColumnTypeAsync` on the quoted names, then `PathColumnType.Check`);
-   these lookups are the one place pre-flight touches the database. They run concurrently, and the 30-second limit (`VarcharLookupTimeout`) applies to the whole set, so several
-   tables on an unreachable server are waited for once, not once each; a lookup that has not finished in time is abandoned, and its table is left to the run. When at least one
-   column is `varchar`, one **warning dialogue** (*Continue*, access key `C`, and *Cancel*) lists every such column. With one column it says: `The path column '<column>' is
-   <type>.` / `The File Auditor prefers an nvarchar column. A varchar column may have changed some characters in its paths when they were stored. See "varchar Path Columns" in the
-   user guide.` / a blank line / `Do you want to continue?`. With several it says:
+4. **varchar path column warning** (both tabs), the last check, so a Start that would fail for another reason never reaches the database. It looks at every table, for both audits.
+   For each such table whose answer is not already remembered (below), the path column's type is read with the lookup the runs use (`IndexTableReader.ReadPathColumnTypeAsync` on
+   the quoted names, then `PathColumnType.Check`); these lookups are the one place pre-flight touches the database. They run concurrently, and the 30-second limit
+   (`VarcharLookupTimeout`) applies to the whole set, so several tables on an unreachable server are waited for once, not once each; a lookup that has not finished in time is
+   abandoned, and its table is left to the run. When at least one column is `varchar`, one **warning dialogue** (*Continue*, access key `C`, and *Cancel*) lists every such column.
+   With one column it says: `The path column '<column>' is <type>.` / `The File Auditor prefers an nvarchar column. A varchar column may have changed some characters in its paths
+   when they were stored. See "varchar Path Columns" in the user guide.` / a blank line / `Do you want to continue?`. With several it says:
 
    ```text
    The path columns of these tables are varchar:
@@ -641,12 +638,12 @@ not treat `ß` as `ss`, so `Straße` and `Strasse` are two paths. `IndexPathSet`
 the ID column is expected to be **unique to its path** (one ID per file); the app does not check that, and an ID that varies across the rows of one path makes that path *Distinct*
 once per ID.
 
-**The path column must be `nvarchar` or `varchar`.** Before counting (for the Missing Files audit, the type of every table before any table is counted; for the unindexed audit,
-before loading the index) the app reads the path column's type with `sp_describe_first_result_set` on a `SELECT` of the column alone, `SELECT TOP (0) [fa_t].<column> FROM <table>
-AS [fa_t];`, built from the same bracket-quoted names the audits use (so a schema, spaces or `]` in a name are found). The type is therefore read as the audits see it: permissions,
-synonyms (also to a table in another database) and views behave as they do for the audits' own statements. It is the column's *system* type (`system_type_name`; the user type name
-only for a user-defined CLR type, which is refused with its name) that must be `nvarchar` or `varchar`, of any length including `max`; so an alias type built on either passes, and
-a view whose column is either passes. What the audits then work on:
+**The path column must be `nvarchar` or `varchar`.** Before counting (for the Missing Files audit, the type of every table before any table is counted; for the Unindexed Files
+audit, the type of every table before any path is loaded) the app reads the path column's type with `sp_describe_first_result_set` on a `SELECT` of the column alone, `SELECT TOP
+(0) [fa_t].<column> FROM <table> AS [fa_t];`, built from the same bracket-quoted names the audits use (so a schema, spaces or `]` in a name are found). The type is therefore read
+as the audits see it: permissions, synonyms (also to a table in another database) and views behave as they do for the audits' own statements. It is the column's *system* type
+(`system_type_name`; the user type name only for a user-defined CLR type, which is refused with its name) that must be `nvarchar` or `varchar`, of any length including `max`; so an
+alias type built on either passes, and a view whose column is either passes. What the audits then work on:
 
 | Path column (system type)                                    | The Missing Files audit | The Unindexed Files audit                                         |
 |--------------------------------------------------------------|-------------------------|-------------------------------------------------------------------|
@@ -678,7 +675,7 @@ later streams. Changing the index table mid-audit is the user's responsibility, 
 figure that is clamped (it is never shown below zero).
 
 The count runs first (status `Counting files...`) so *Total files*, the progress and the remaining time can be shown. Command timeouts are long enough for large tables. The
-unindexed direction reads only the path column of its first table, in the query of §6.5.2, and is unchanged by row accounting.
+unindexed direction reads only the path column of every table, in the query of §6.5.2, and is unchanged by row accounting.
 
 ### 6.3 Checking a file
 
@@ -801,33 +798,38 @@ After these checks, and after the report checks of §6.1, comes the *varchar* pa
 
 #### 6.5.2 Loading the index
 
-Status `Loading the index...`. First the path column's type is checked, as §6.2 describes (it must be `nvarchar` or `varchar`; a column that is not, or is not found, is an error
-and nothing is loaded). Then only the path column is read (never the ID), forward-only and with no command timeout:
+Status `Loading the index...` with one table, and `Loading the index (table <i> of <n>)...` with several while the paths of table <i> are read. First the path column's type
+of **every table** is checked, in list order, as §6.2 describes (pre-flight's answer is used where it made one; the type must be `nvarchar` or `varchar`; a column that is not, or
+is not found, is an error naming the table and nothing is loaded), so a bad later table fails the run before any path is read; the status stays `Loading the index...` meanwhile.
+Then each table in list order has only its path column read (never the ID), forward-only and with no command timeout, by the statement below, built from that table's own names and
+read into the one index set of the run:
 
 ```sql
 SELECT DISTINCT [PathColumn] AS [Path] FROM [schema].[table] WHERE <prefix filter>;   -- every part bracket-quoted as in §6.2
 ```
 
-The selected value is always the raw column (the app decodes a `varchar` value into the right string and hashes that). A `varchar` column is converted only inside the filter, as
-`CAST([PathColumn] AS nvarchar(4000))`, whatever the column's length, in every `LIKE` clause below (the prefix clauses and the white-space clause), because those clauses carry a
-`COLLATE` that would otherwise be applied to the `varchar` value before it meets the `nvarchar` parameters. Both kinds of clause test only the start of the path (a folder prefix,
-or the first character), so characters beyond 4,000 can never change the result, and no `nvarchar(max)` is needed (milestone 6; it was `nvarchar(max)` for a longer
-column before). With the filter dropped nothing is converted, and an `nvarchar` column never is.
+The selected value is always the raw column (the app decodes a `varchar` value into the right string and hashes that). A `varchar` column is converted only inside the filter,
+decided per table from that table's own column type, as `CAST([PathColumn] AS nvarchar(4000))`, whatever the column's length, in every `LIKE` clause below (the prefix clauses and
+the white-space clause), because those clauses carry a `COLLATE` that would otherwise be applied to the `varchar` value before it meets the `nvarchar` parameters. Both kinds of
+clause test only the start of the path (a folder prefix, or the first character), so characters beyond 4,000 can never change the result, and no `nvarchar(max)` is needed
+(milestone 6; it was `nvarchar(max)` for a longer column before). With the filter dropped nothing is converted, and an `nvarchar` column never is.
 
-- **Prefix filter.** For one to 20 folders the statement asks SQL only for rows under those folders: one case-insensitive `LIKE '<folder>\%'` per folder (`COLLATE
+- **Prefix filter.** For one to 20 folders each table's statement asks SQL only for rows under those folders: one case-insensitive `LIKE '<folder>\%'` per folder (`COLLATE
   Latin1_General_100_CI_AS`, so a case-sensitive column collation cannot drop rows), with `|`, `%`, `_` and `[` escaped, joined with `OR`. The filter ignores *Include subfolders*
   (a folder's prefix is a superset of its direct files), so tables that span many projects send only the relevant rows. A further `OR` clause selects every row whose value **starts
-  with a whitespace character**, because the values are trimmed before they are matched (§6.5.3) and such a row would miss every prefix. With no folder, more than 20
-  folders, or an empty folder path, the filter is dropped and every row is loaded. Each folder is made canonical once (a full path with one trailing separator) and the same
-  list goes to the filter and to the walk, so the filter loads exactly the rows whose prefixes the walk reports under, whatever form the folder was typed in (`U:/A/./B`, other
-  letter case, a trailing separator). So the filter never changes the result. There is one index set only: links are never followed (§6.5.3), so no file is matched by any path
-  but its own.
+  with a whitespace character**, because the values are trimmed before they are matched (§6.5.3) and such a row would miss every prefix. With no folder, more than 20 folders, or an
+  empty folder path, the filter is dropped and every row is loaded. Each folder is made canonical once (a full path with one trailing separator) and the same list goes to the
+  filter and to the walk, so the filter loads exactly the rows whose prefixes the walk reports under, whatever form the folder was typed in (`U:/A/./B`, other letter case, a
+  trailing separator). So the filter never changes the result, and every table gets the same filter. There is one index set only, filled from every table: links are never followed
+  (§6.5.3), so no file is matched by any path but its own.
 - **Hashes.** Each path is trimmed, upper-cased (invariant culture) and hashed to **128 bits** (MD5 of its UTF-16 bytes: an in-box algorithm chosen for speed and even spread, not
-  security); only the hashes are kept, in a set. `NULL` values are skipped. **Index paths** (§5.4a) counts the distinct keys in that set, each counted when it is added, so a
-  repeat of a path (another letter case, or surrounding white space) adds nothing and the figure grows while the load runs. A 128-bit hash makes a false match, which would hide an
-  unindexed file (anti-goal), practically impossible. Memory is about **48 MB per million rows**, measured (one million rows loaded in 1.6 seconds on a local SQL Server), so
-  three million rows take roughly 150 MB.
-- A path is **indexed** when its full path equals a value in the column ignoring letter case and nothing else; leading and trailing whitespace in the value is ignored.
+  security); only the hashes are kept, in the one set that every table's paths go into; the table is not part of the key, since a file is indexed whichever table holds its path.
+  `NULL` values are skipped. **Index paths** (§5.4a) counts the distinct keys in that set, each counted when it is added, so a repeat of a path (another letter case, surrounding
+  white space, or the same path in another table) adds nothing and the figure grows while the load runs. A 128-bit hash makes a false match, which would hide an unindexed file
+  (anti-goal), practically impossible. Memory is about **48 MB per million rows**, measured (one million rows loaded in 1.6 seconds on a local SQL Server), so three million rows
+  take roughly 150 MB, whatever the number of tables they come from.
+- A path is **indexed** when its full path equals a value in the path column of at least one table, ignoring letter case and nothing else; leading and trailing whitespace in the
+  value is ignored. It is **unindexed** only when no table holds it.
 
 #### 6.5.3 Walking the folders
 
@@ -866,13 +868,14 @@ Status `Checking files...`.
 
 - **Counting.** Every file found is checked at once, so *Total files* = *Indexed* + *Unindexed*; the audit never opens a file, so no single file can fail. The UI refreshes four
   times a second. There is no up-front count, no percentage and no *Remaining* (§5.4a). *Index paths* counts up while the index loads and *Excluded* while the walk runs.
-- **Stop** while the index is loading (which includes the path column's type check, §6.2): no report is written and the status bar reads `Stopped`; the screen keeps the *Index
-  paths* count reached. A failure while the index loads likewise writes no report and leaves the partial count on screen. After that, Stop (button, menu and Esc) stops
-  starting new listings, abandons the ones in progress (their files are not reported) and writes the report with `Result: Stopped by user`; the counts are what was found and
-  checked, and there is no *Not checked* line, since the total is unknown. A Stop that arrives after the walk has finished but before the run reads its stop request produces a
-  *Stopped by user* report for a complete walk; this is cosmetic.
-- **SQL failure** while loading the index (connection, timeout; a bad table or path column, or a path column that is neither `nvarchar` nor `varchar`, gets the errors of §6.2):
-  an error dialogue, and no report, since nothing has been walked. **Report write failure:** an error dialogue.
+- **Stop** while the index is loading (which includes the path column's type check, §6.2, and the reading of every table): no report is written and the status bar reads `Stopped`;
+  the screen keeps the *Index paths* count reached. A failure while the index loads, on any table, likewise writes no report and leaves the partial count on screen; the tables
+  after the failing one are not read. After that, Stop (button, menu and Esc) stops starting new listings, abandons the ones in progress (their files are not reported) and writes
+  the report with `Result: Stopped by user`; the counts are what was found and checked, and there is no *Not checked* line, since the total is unknown. A Stop that arrives after
+  the walk has finished but before the run reads its stop request produces a *Stopped by user* report for a complete walk; this is cosmetic.
+- **SQL failure** while loading the index (connection, timeout; a bad table or path column, or a path column that is neither `nvarchar` nor `varchar`, gets the errors of §6.2): an
+  error dialogue, and no report, since nothing has been walked. A SQL error names the table, as §6.4 says: SQL Server's message, a blank line, then `Table:
+  <server>/<database>.<table>`. **Report write failure:** an error dialogue.
 - **What follows the run** is as in §6.4, with the first line `The Unindexed Files audit has finished.` and the figures line `Unindexed: <n>    Unverified: <u>` (four spaces
   between the two, each as the Audit group shows it at the end of the run). Stop, before or after the walk, shows nothing new; a failure gets the error sound and the flash.
 - **Closing the window mid-run** asks the question of §6.4; *Yes* stops the run as above (no report if the index was still loading) and exits.
@@ -996,10 +999,10 @@ Rules:
 File Auditor Unindexed Report
 =============================
 
-Server:          KDCSQL15
-Database:        InterimBJC_Soarian_DocStorage
-Table:           _DMS_Generic_Index
-Path column:     MQ_FullPath
+Tables:          KDCSQL15/InterimBJC_Soarian_DocStorage._DMS_Generic_Index
+                   Path column: MQ_FullPath
+                 KDCSQL16/BJC_Scans.dbo._DMS_Scan_Index
+                   Path column: ScanPath
 Folders:         U:\Projects\D12345\Images (with subfolders)
                  U:\Projects\D12345\Scans
 File types:      .doc .docx .jpg .pdf .png .tif .tiff .zip.*
@@ -1059,13 +1062,14 @@ U:\Projects\D12345\Images\2020\   I/O error   The semaphore timeout period has e
     - *Found extension*: one group per real extension found, the file name's last *k* parts in lower case, where *k* is the matching entry's part count, such as `[.zip.001 (5)]`
       and `[.zip.002 (7)]`.
     - Either way, a file that matches several File types entries is grouped through the most specific one (§6.5.3).
-- **Header.** `Folders:` lists each input folder on its own line, `(with subfolders)` where ticked (`(none)` when the list is empty). `File types:` and `Exclude:` are each sorted
-  and space-separated, and `Exclude:` reads `(none)` when empty. `Grouped by:` reads `Listed type` or `Found extension`. The Project folder and stage lines are omitted when a
-  custom location is used. There is no ID column line.
+- **Header.** `Tables:` has one entry per table of the run, in list order, each the table's display name as in §7, with `Path column: <column>` on the line beneath it, indented two
+  spaces past the value column; there is no ID column part, since this direction never reads the ID. `Folders:` lists each input folder on its own line, `(with subfolders)` where
+  ticked (`(none)` when the list is empty). `File types:` and `Exclude:` are each sorted and space-separated, and `Exclude:` reads `(none)` when empty. `Grouped by:` reads `Listed
+  type` or `Found extension`. The Project folder and stage lines are omitted when a custom location is used.
 - **Summary.** The lines come in this order: `Total files:`, `Excluded:`, `Index paths:`, `Indexed:`, `Unindexed:`, `Unverified:`, mirroring the screen column by column (§5.4a).
   `Total files:` is the files found and checked, so Total files = Indexed + Unindexed. `Excluded:` is the files skipped by the file type filters and is not part of Total files
-  (§6.5.3). `Index paths:` is the distinct index paths loaded to compare against (§6.5.2). `Unverified:` counts the folders that could not be listed plus the links
-  that were not followed, not files checked. A *Stopped by user* report has `Result: Stopped by user`. A run that fails while loading the index at the start writes no report
+  (§6.5.3). `Index paths:` is the distinct index paths loaded to compare against, every table together (§6.5.2). `Unverified:` counts the folders that could not be listed plus the
+  links that were not followed, not files checked. A *Stopped by user* report has `Result: Stopped by user`. A run that fails while loading the index at the start writes no report
   (§6.5.4).
 - **Unverified** lists the folders that could not be listed and the links that were not followed, in groups ordered as in §6.3 with *Link not followed* before *Other errors*:
   *Drive or share not found*, *Permission denied*, *Network location unreachable*, *Path too long*, *Link not followed*, *Other errors*. A folder path ends in `\`; a file link is
@@ -1218,25 +1222,25 @@ never drawn in XAML. Each image the app uses is listed as an `AvaloniaResource` 
   streams them for the Missing Files audit and also reads the paths for the unindexed audit), `Checking/` (file checker, `SkipMarker`, which decides whether a path value is a skip
   marker, and the Win32 error mapper), `Scanning/` (the unindexed direction's `FileTypeList`, `FileTypePattern` and `FileTypeFilter`, the 128-bit-hash `IndexPathSet`, and the
   concurrent, static `FolderWalker`; `FileTypeList`, `FileTypePattern` and `IndexPathSet` stay here, not in `Models/`, because they carry logic), `Auditing/` (the static
-  `AuditRunner` and `UnindexedAuditRunner`, pre-flight checker, `PathKeySet`, the 128-bit-hash set of the Missing Files audit's de-duplication keys (§6.2), and the progress types
-  including `AuditProgress`, whose counters the reader and the checks write while the screen reads them, and `UnindexedProgress`, which also keeps the scan clock of §5.4a),
-  `Reporting/` (the two report builders, `ReportFormat` with the formatting they share, writer and path resolver) and `Dialogues/` (dialogue service, which also offers a
-  three-button choice returning a `DialogueChoices`, the finished dialogue and the failed-run error dialogue, the *Open Project* file picker, the File Types, Database and Table
-  dialogues and `WindowAttention`, the static class that plays the end-of-run sound and flashes the main window's taskbar button through `MessageBeep` and `FlashWindowEx`, §5).
-  Stateless services are static classes (§12). Return `ErrorOr<T>` for expected failures.
+  `AuditRunner` and `UnindexedAuditRunner` (which reads every table into the one `IndexPathSet`), pre-flight checker, `PathKeySet`, the 128-bit-hash set of the Missing Files
+  audit's de-duplication keys (§6.2), and the progress types including `AuditProgress`, whose counters the reader and the checks write while the screen reads them, and
+  `UnindexedProgress`, which also keeps the scan clock of §5.4a), `Reporting/` (the two report builders, `ReportFormat` with the formatting they share, among it `AddTableLines`,
+  the `Tables:` block of both headers, writer and path resolver) and `Dialogues/` (dialogue service, which also offers a three-button choice returning a `DialogueChoices`, the
+  finished dialogue and the failed-run error dialogue, the *Open Project* file picker, the File Types, Database and Table dialogues and `WindowAttention`, the static class that
+  plays the end-of-run sound and flashes the main window's taskbar button through `MessageBeep` and `FlashWindowEx`, §5). Stateless services are static classes (§12). Return
+  `ErrorOr<T>` for expected failures.
 - `Models/` — plain data, with no behaviour worth a service. `Settings/` (`AppSettings`, the settings record with no nullable members; `ProjectFile`, `ProjectFileFolder`,
   `ProjectFileDatabase` and `ProjectFileTable`, the nullable JSON shape of §8; `DatabaseSettings` and `TableSettings`, a database and one of its tables; `ScanFolder`; and
   `SavePointResult`), `Auditing/` (`IndexTarget`, one file index table with its `DisplayName`, `<server>/<database>.<table>`, which a run takes from `IndexTarget.All`, every table
-  in list order (the Missing Files audit), or from `IndexTarget.First`, the first table of the first database that has one, the stopgap the Unindexed audit keeps until milestone 3;
-  `AuditQuery`, `PathQuery`, `IndexRow`, `RowCounts`, `CheckResult`, which carries the position of its table in the run as `TableIndex`; `MappedOutcome`; `AuditRequest` and
-  `PreflightResult`, each with a `PathColumnTypes` list, element *i* the lookup of table *i* of the run; `ScannedFile` and `UnverifiedFolder`), `Dialogues/` (`ProjectFilePick`, the
-  *Open Project* picker's result) and `Reporting/` (`AuditReport`, which holds an `AuditedTable` for each table of the run, a table's target with its empty-path count and IDs;
-  `UnindexedReport` and `ReportPath`).
+  of every database in list order, for both audits; `AuditQuery`, `PathQuery`, `IndexRow`, `RowCounts`, `CheckResult`, which carries the position of its table in the run as
+  `TableIndex`; `MappedOutcome`; `AuditRequest` and `PreflightResult`, each with a `PathColumnTypes` list, element *i* the lookup of table *i* of the run; `ScannedFile` and
+  `UnverifiedFolder`), `Dialogues/` (`ProjectFilePick`, the *Open Project* picker's result) and `Reporting/` (`AuditReport`, which holds an `AuditedTable` for each table of the
+  run, a table's target with its empty-path count and IDs; `UnindexedReport` and `ReportPath`).
 - `Common/` — `GlobalUsings.cs`; `Constants/` (every enum, one file each, in a folder named for the area it serves and with a plural type name: `Auditing/` `AuditDirections`, the
   directions `Missing` and `Unindexed`, whose member names the report file names are tied to, and `CheckOutcomes`; `Dialogues/` `DialogueChoices`, `DialogueIcons` and
   `SetupFields`, the fields of the two SQL Setup dialogues; `Reporting/` `AuditResultKinds`; `Settings/` `ProjectStages` and `AuditStages`); `Errors/` (the custom `Error`
-  definitions: audit, query, report, settings, setup, SQL); `Extensions/` (`ClassicWindow` helpers); `Links/` (`HelpLinks`, the user-guide address); `Serialisation/` (the
-  source-generated settings JSON context, `SettingsJsonContext`, which serialises `ProjectFile`).
+  definitions: audit, query, report, settings, setup, SQL, where `SqlErrors.WithTable` adds the failing table to an error, §6.4); `Extensions/` (`ClassicWindow` helpers); `Links/`
+  (`HelpLinks`, the user-guide address); `Serialisation/` (the source-generated settings JSON context, `SettingsJsonContext`, which serialises `ProjectFile`).
 
 Services are wired by hand in `App`; there is no dependency-injection container. `MainWindow.axaml` composes the Project Settings group-box view and the tab control (each tab's
 content is a `Tabs/` view) and holds the menu bar and status bar; it stays at 100 lines or fewer by pushing content into the group-box and tab `UserControl`s.
@@ -1444,8 +1448,8 @@ the window's height still set by the Missing Files tab (§5).
 Decided by Claude, for the user to check: the lists' columns, buttons, order of adding, four-row height, summary line and removal question (§5.1); the dialogues' checks, their
 order, the duplicate rule and the messages (§5.1a); a 2.0.0 file opened as one database holding one table, and its old keys ignored when `Databases` is present (§8); the error at
 Start for a database with no tables instead of a disabled Start (§5.8, §6.1); the first table of the first database as the stopgap until milestones 2 and 3 (§6; milestone 2 ended
-it for the Missing Files audit, below); the varchar warning's remembered column keeping its key (§6.1); *Open project...* and *Close project* selecting the SQL Setup tab (§8.1);
-and the status-bar wording (§5.5).
+it for the Missing Files audit and milestone 3 for the Unindexed audit, below); the varchar warning's remembered column keeping its key (§6.1); *Open project...* and *Close
+project* selecting the SQL Setup tab (§8.1); and the status-bar wording (§5.5).
 
 Decided while building (the milestone's ledger, [`milestone-1-ledger.md`](../Ledgers/Epic-3-Team-Feedback/milestone-1-ledger.md), records each with what it costs if wrong): the
 access-key letters (§11); the Tables group's header being a `TextBlock`, so an underscore in a name shows literally; the two lists being focusable and handing their focus to a row
@@ -1479,6 +1483,29 @@ Unindexed audit's two path column errors take the table's display name too; the 
 reads the first element of the per-table types (§6.1, §9); a pre-flight list that is short, or has no element for a table, makes the run read that table's type itself; a table's
 empty-path ID list exists only when the table has an ID column, so the no-ID-column line follows the table's own settings (§7); the several-column warning pads its columns with
 spaces, which line up only roughly in the dialogue's proportional font; and a *Cancel* of the warning discards the reads, which the stopped Start does not use.
+
+Epic 3, milestone 3 (the Unindexed Files audit across tables;
+[`milestone-3-unindexed-audit-across-tables-design.md`](Epic-3-Team-Feedback/milestone-3-unindexed-audit-across-tables-design.md) is its spec). The Unindexed Files audit now reads
+every table that the SQL Setup tab lists, so the two audits are exact mirrors of each other.
+
+Settled with the user: the two audits stay exact mirrors, so a file on disk is *indexed* when at least one table, in any listed database, holds its path, and *unindexed* only when
+none does (§1); every folder is checked against every table, and the user does not choose which tables a folder is checked against, because that would break the symmetry of the two
+audits and defeat their purpose (§6.5.2). Claude weighed no approaches, since one set filled from every table is the only design that keeps the audit a mirror of the Missing Files
+audit and leaves the walk untouched.
+
+Decided by Claude, for the user to check: the status reads `Loading the index (table <i> of <n>)...` with several tables, as the Missing Files status does (§5.5); the path column
+type of every table is read, in list order, before any path is loaded, so a refused or missing column fails the run before anything loads (§6.5.2); each table is then read in list
+order with the statement built from its own names, with the same prefix filter and a `varchar` conversion decided from that table's column type, into the one `IndexPathSet`, whose
+key has no table in it (§6.5.2); *Index paths* is the distinct keys in that set, so a path held by two tables counts once, and it counts up live across the tables (§5.4a); a stop
+or a failure while any table loads writes no report and leaves the partial *Index paths* on screen (§6.5.4); the varchar warning looks at every table for both audits, so the
+Unindexed audit no longer looks at only its first table (§6.1); the report's header names every table in a `Tables:` block in place of the `Server:`, `Database:`, `Table:` and
+`Path column:` lines, each entry named as in the Missing Files report and carrying its path column alone, since there is no ID column line (§7.1); and the stopgap is removed, so
+`IndexTarget.First` is gone and nothing audits only the first table (§9).
+
+Decided while building (the milestone's ledger, [`milestone-3-ledger.md`](../Ledgers/Epic-3-Team-Feedback/milestone-3-ledger.md), records each with what it costs if wrong): a SQL
+error met while a table's column type or paths load names the table, through `SqlErrors.WithTable`, as the Missing Files audit's do (§6.5.4); the status while the column types are
+checked stays `Loading the index...`, since it has no table number until the paths are read (§5.5); `SqlErrors.WithTable` is the Missing Files runner's private method made public
+and keeps its behaviour, a failure with the same code (§9); and a stop that arrives as the last table finishes loading still ends the run before the walk, as before.
 
 ## 11. Left to the builder
 

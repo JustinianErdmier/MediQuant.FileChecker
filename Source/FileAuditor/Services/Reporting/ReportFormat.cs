@@ -6,7 +6,7 @@ public static class ReportFormat
     /// <summary>The column, 17 characters from the left, at which every value starts: the longest label (<c>Project folder:</c>, 15 characters) plus a two-space gap.</summary>
     private const int LabelWidth = 17;
 
-    /// <summary>The gap between the columns of an Other errors line.</summary>
+    /// <summary>The gap between the columns of a report line: an Other errors line's, and the Path column and ID column parts of a Tables entry.</summary>
     public const string ColumnGap = "   ";
 
     /// <summary>The line ending of every report.</summary>
