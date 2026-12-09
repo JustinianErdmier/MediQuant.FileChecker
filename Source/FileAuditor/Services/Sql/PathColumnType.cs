@@ -7,18 +7,18 @@ public static class PathColumnType
     private const string FilterTarget = "nvarchar(4000)";
 
     /// <summary>Checks the type found for the path column.</summary>
-    /// <param name="table">The table, as the user typed it.</param>
+    /// <param name="tableName">The table's display name, <c>&lt;server&gt;/&lt;database&gt;.&lt;table&gt;</c>.</param>
     /// <param name="column">The path column, as the user typed it.</param>
     /// <param name="found">The system type name and <c>max_length</c> of the column, or <see langword="null" /> when the column (or table) does not exist.</param>
     /// <returns>
     ///     <see langword="null" /> for <c>nvarchar</c> (used as it is); <c>nvarchar(4000)</c> for any <c>varchar</c> (the type the Unindexed folder filter converts to; the Missing
     ///     Files audit converts nothing); otherwise <c>Sql.PathColumnNotFound</c> or <c>Sql.PathColumnUnsupported</c>.
     /// </returns>
-    public static ErrorOr<string?> Check(string table, string column, (string TypeName, short MaxLength)? found)
+    public static ErrorOr<string?> Check(string tableName, string column, (string TypeName, short MaxLength)? found)
     {
         if (found is null)
         {
-            return SqlErrors.PathColumnNotFound(column, table);
+            return SqlErrors.PathColumnNotFound(column, tableName);
         }
 
         (string typeName, short maxLength) = found.Value;
@@ -33,7 +33,7 @@ public static class PathColumnType
             return FilterTarget;
         }
 
-        return SqlErrors.PathColumnUnsupported(column, Format(typeName, maxLength));
+        return SqlErrors.PathColumnUnsupported(column, tableName, Format(typeName, maxLength));
     }
 
     /// <summary>Formats a system type for the error text and the varchar warning: lower case, with its length for the types that have one.</summary>

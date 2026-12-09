@@ -19,15 +19,16 @@ public static class SqlErrors
 
     /// <summary>Creates the error for a path column whose type is neither <c>nvarchar</c> nor <c>varchar</c>.</summary>
     /// <param name="column">The path column, as the user typed it.</param>
+    /// <param name="table">The table's display name, <c>&lt;server&gt;/&lt;database&gt;.&lt;table&gt;</c>.</param>
     /// <param name="type">The column's type, formatted for display (for example <c>char(10)</c>).</param>
     /// <returns>A validation error with code <c>Sql.PathColumnUnsupported</c>.</returns>
-    public static Error PathColumnUnsupported(string column, string type)
-        => Error.Validation(PathColumnUnsupportedCode, $"The path column '{column}' is {type}. The File Auditor expects an nvarchar or varchar column.");
+    public static Error PathColumnUnsupported(string column, string table, string type)
+        => Error.Validation(PathColumnUnsupportedCode, $"The path column '{column}' of '{table}' is {type}. The File Auditor expects an nvarchar or varchar column.");
 
     /// <summary>Creates the error for a path column that cannot be found in the table (or a table that cannot be found).</summary>
     /// <param name="column">The path column, as the user typed it.</param>
-    /// <param name="table">The table, as the user typed it.</param>
+    /// <param name="table">The table's display name, <c>&lt;server&gt;/&lt;database&gt;.&lt;table&gt;</c>.</param>
     /// <returns>A validation error with code <c>Sql.PathColumnNotFound</c>.</returns>
     public static Error PathColumnNotFound(string column, string table)
-        => Error.Validation(PathColumnNotFoundCode, $"The path column '{column}' was not found in the table '{table}'.");
+        => Error.Validation(PathColumnNotFoundCode, $"The path column '{column}' was not found in '{table}'.");
 }

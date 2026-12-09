@@ -1,6 +1,6 @@
 namespace FileAuditor.Services.Auditing;
 
-/// <summary>Runs one audit: counts the rows, streams them through a bounded channel to parallel file checks, then builds and writes the report.</summary>
+/// <summary>Runs one audit: counts the rows of every table, streams them through a bounded channel to parallel file checks, then builds and writes the report.</summary>
 public static class AuditRunner
 {
     /// <summary>How many index rows can wait between the reader and the file checks before the reader pauses.</summary>
@@ -15,85 +15,105 @@ public static class AuditRunner
     /// <param name="cancellationToken">Stops the run; whatever was checked is reported.</param>
     /// <returns>
     ///     The report that was written for a completed, stopped or mid-run failed audit; <c>Sql.PathColumnNotFound</c> or <c>Sql.PathColumnUnsupported</c> when the path column is
-    ///     missing or is neither <c>nvarchar</c> nor <c>varchar</c> (checked before any row is read); a <c>Sql.QueryFailed</c> error when SQL Server failed before any row
-    ///     was processed; <c>Audit.ReadFailed</c> when the row stream failed for another reason before any row was processed; <see cref="AuditErrors.StoppedBeforeChecking" />
-    ///     when stopped while counting; or <c>Report.Unwritable</c> when the report could not be written.
+    ///     missing or is neither <c>nvarchar</c> nor <c>varchar</c> in any table (checked for every table before any row is read); a <c>Sql.QueryFailed</c> error when SQL Server
+    ///     failed before any row was processed; <c>Audit.ReadFailed</c> when the row stream failed for another reason before any row was processed (both name the table);
+    ///     <see cref="AuditErrors.StoppedBeforeChecking" /> when stopped while counting; or <c>Report.Unwritable</c> when the report could not be written.
     /// </returns>
     public static async Task<ErrorOr<AuditReport>> RunAsync(AuditRequest request, AuditProgress progress, CancellationToken cancellationToken)
     {
-        AppSettings settings   = request.Settings;
-        DateTime    startedUtc = DateTime.UtcNow;
-        IndexTarget target     = IndexTarget.First(settings);
+        AppSettings                settings   = request.Settings;
+        DateTime                   startedUtc = DateTime.UtcNow;
+        IReadOnlyList<IndexTarget> targets    = IndexTarget.All(settings);
 
-        ErrorOr<(string QuotedTable, string QuotedPathColumn)> quoted = QueryBuilder.QuoteTarget(target.Table, target.PathColumn);
+        List<(string QuotedTable, string QuotedPathColumn)> quotedTargets = [];
 
-        if (quoted.IsError)
+        foreach (IndexTarget target in targets)
         {
-            return quoted.Errors;
+            ErrorOr<(string QuotedTable, string QuotedPathColumn)> quoted = QueryBuilder.QuoteTarget(target.Table, target.PathColumn);
+
+            if (quoted.IsError)
+            {
+                return quoted.Errors;
+            }
+
+            quotedTargets.Add(quoted.Value);
         }
 
-        string connectionString = ConnectionStrings.Build(target.Server, target.Database);
+        string[] connectionStrings = [.. targets.Select(target => ConnectionStrings.Build(target.Server, target.Database))];
 
         progress.Phase = "Counting files...";
 
-        AuditQuery   query;
-        ErrorOr<long> counted;
+        AuditQuery[] queries = new AuditQuery[targets.Count];
+        long         total   = 0;
 
         try
         {
-            // Pre-flight's read, when it made one, so an unreachable server is not waited for twice.
-            ErrorOr<(string TypeName, short MaxLength)?> columnType = request.PathColumnType
-                                                                      ?? await IndexTableReader.ReadPathColumnTypeAsync(connectionString,
-                                                                                                                        quoted.Value.QuotedTable,
-                                                                                                                        quoted.Value.QuotedPathColumn,
-                                                                                                                        cancellationToken);
-
-            if (columnType.IsError)
+            // Every table's column type is settled before any row is counted, so a bad later table fails the run at once.
+            for (int index = 0; index < targets.Count; index++)
             {
-                return columnType.Errors;
+                IndexTarget target = targets[index];
+
+                // Pre-flight's read, when it made one, so an unreachable server is not waited for twice.
+                ErrorOr<(string TypeName, short MaxLength)?>? preflightRead = request.PathColumnTypes is { } reads && index < reads.Count ? reads[index] : null;
+
+                ErrorOr<(string TypeName, short MaxLength)?> columnType = preflightRead
+                                                                          ?? await IndexTableReader.ReadPathColumnTypeAsync(connectionStrings[index],
+                                                                                                                            quotedTargets[index].QuotedTable,
+                                                                                                                            quotedTargets[index].QuotedPathColumn,
+                                                                                                                            cancellationToken);
+
+                if (columnType.IsError)
+                {
+                    return WithTable(columnType.FirstError, target);
+                }
+
+                // The type check only; the Missing Files audit converts nothing.
+                ErrorOr<string?> typeCheck = PathColumnType.Check(target.DisplayName, target.PathColumn, columnType.Value);
+
+                if (typeCheck.IsError)
+                {
+                    return typeCheck.Errors;
+                }
+
+                ErrorOr<AuditQuery> built = QueryBuilder.Build(target.Table, target.PathColumn, target.IdColumn);
+
+                if (built.IsError)
+                {
+                    return built.Errors;
+                }
+
+                queries[index] = built.Value;
             }
 
-            // The type check only; the Missing Files audit converts nothing.
-            ErrorOr<string?> typeCheck = PathColumnType.Check(target.Table, target.PathColumn, columnType.Value);
-
-            if (typeCheck.IsError)
+            for (int index = 0; index < targets.Count; index++)
             {
-                return typeCheck.Errors;
+                ErrorOr<long> counted = await IndexTableReader.CountRowsAsync(connectionStrings[index], queries[index], cancellationToken);
+
+                if (counted.IsError)
+                {
+                    return WithTable(counted.FirstError, targets[index]);
+                }
+
+                total += counted.Value;
             }
-
-            ErrorOr<AuditQuery> built = QueryBuilder.Build(target.Table, target.PathColumn, target.IdColumn);
-
-            if (built.IsError)
-            {
-                return built.Errors;
-            }
-
-            query = built.Value;
-
-            counted = await IndexTableReader.CountRowsAsync(connectionString, query, cancellationToken);
         }
         catch (OperationCanceledException)
         {
             return AuditErrors.StoppedBeforeChecking;
         }
 
-        if (counted.IsError)
-        {
-            return counted.Errors;
-        }
-
-        progress.SetTotal(counted.Value);
-        progress.Phase = "Checking files...";
+        progress.SetTotal(total);
 
         FileChecker checker = new(settings.ReportEmptyFiles);
 
         ConcurrentBag<CheckResult> problems = [];
 
-        // Written by the reader only (one thread); read after the reader has finished.
-        PathKeySet   seen         = new();
-        List<string> emptyPathIds = [];
+        // Written by the reader only (one thread); read after the reader has finished. A table without an ID column has no list of IDs.
+        PathKeySet      seen            = new();
+        long[]          emptyPathCounts = new long[targets.Count];
+        List<string>?[] emptyPathIds    = [.. queries.Select(query => query.HasIdColumn ? new List<string>() : null)];
 
-        Channel<IndexRow> channel = Channel.CreateBounded<IndexRow>(new BoundedChannelOptions(ChannelCapacity)
+        Channel<(int TableIndex, IndexRow Row)> channel = Channel.CreateBounded<(int TableIndex, IndexRow Row)>(new BoundedChannelOptions(ChannelCapacity)
         {
             SingleWriter = true,
             FullMode     = BoundedChannelFullMode.Wait
@@ -104,21 +124,43 @@ public static class AuditRunner
 
         ErrorOr<Success> readResult = Result.Success;
 
+        // The table the reader is on, so a failure that is not a SQL error can still name it; written by the reader only, read after it has finished.
+        int readingTable = 0;
+
         Task producer = Task.Run(async () =>
                                  {
                                      try
                                      {
                                          // ReSharper disable AccessToDisposedClosure
-                                         readResult = await IndexTableReader.ReadAsync(connectionString,
-                                                                                       query,
-                                                                                       row => Classify(row,
-                                                                                                       query.HasIdColumn,
-                                                                                                       seen,
-                                                                                                       emptyPathIds,
-                                                                                                       progress,
-                                                                                                       channel.Writer,
-                                                                                                       linkedSource.Token),
-                                                                                       linkedSource.Token);
+                                         for (int index = 0; index < targets.Count; index++)
+                                         {
+                                             int tableIndex = index;
+
+                                             readingTable = index;
+
+                                             progress.Phase = targets.Count is 1 ? "Checking files..." : $"Checking files (table {index + 1} of {targets.Count})...";
+
+                                             ErrorOr<Success> tableResult = await IndexTableReader.ReadAsync(connectionStrings[index],
+                                                                                                             queries[index],
+                                                                                                             row => Classify(tableIndex,
+                                                                                                                             row,
+                                                                                                                             queries[tableIndex].HasIdColumn,
+                                                                                                                             seen,
+                                                                                                                             emptyPathCounts,
+                                                                                                                             emptyPathIds,
+                                                                                                                             progress,
+                                                                                                                             channel.Writer,
+                                                                                                                             linkedSource.Token),
+                                                                                                             linkedSource.Token);
+
+                                             // The first table that fails ends the run; the tables after it are not read.
+                                             if (tableResult.IsError)
+                                             {
+                                                 readResult = WithTable(tableResult.FirstError, targets[tableIndex]);
+
+                                                 break;
+                                             }
+                                         }
 
                                          // ReSharper restore AccessToDisposedClosure
                                      }
@@ -139,10 +181,10 @@ public static class AuditRunner
                                             MaxDegreeOfParallelism = MaxParallelism,
                                             CancellationToken      = linkedSource.Token
                                         },
-                                        (row, _) =>
+                                        (item, _) =>
                                         {
                                             // The reader has already excluded skip markers with the same SkipMarker test the checker uses, so a Skipped outcome cannot arrive.
-                                            CheckResult result = checker.Check(row);
+                                            CheckResult result = checker.Check(item.Row) with { TableIndex = item.TableIndex };
 
                                             if (result.Outcome is not CheckOutcomes.Found)
                                             {
@@ -178,7 +220,7 @@ public static class AuditRunner
         catch (Exception exception)
         {
             // Anything but a user stop, or a SQL error: report it like a mid-run SQL failure, keeping what was checked.
-            readResult = AuditErrors.ReadFailed(exception.Message);
+            readResult = WithTable(AuditErrors.ReadFailed(exception.Message), targets[readingTable]);
         }
 
         AuditResultKinds result         = AuditResultKinds.Completed;
@@ -206,6 +248,8 @@ public static class AuditRunner
         // The reader and the checks have all ended, so the counters are final and agree with one another.
         RowCounts counts = new(progress.TotalRows, progress.Distinct, progress.Duplicates, progress.Skipped, progress.EmptyPaths);
 
+        AuditedTable[] tables = [.. targets.Select((target, index) => new AuditedTable(target, emptyPathCounts[index], emptyPathIds[index]))];
+
         AuditReport report = new(settings,
                                  startedUtc,
                                  DateTime.UtcNow,
@@ -214,7 +258,7 @@ public static class AuditRunner
                                  counts,
                                  progress.Found,
                                  problems.ToArray(),
-                                 query.HasIdColumn ? emptyPathIds : null);
+                                 tables);
 
         ErrorOr<Success> written = ReportWriter.Write(request.ReportPath.FullPath, ReportBuilder.Build(report));
 
@@ -226,26 +270,37 @@ public static class AuditRunner
         return report;
     }
 
+    /// <summary>Adds the table to an error, so a run over several tables says which one failed.</summary>
+    /// <param name="error">The error; its code is kept.</param>
+    /// <param name="target">The table that failed.</param>
+    /// <returns>A failure with the same code and the message followed by a blank line and the table's full name.</returns>
+    private static Error WithTable(Error error, IndexTarget target) => Error.Failure(error.Code, $"{error.Description}\n\nTable: {target.DisplayName}");
+
     /// <summary>Classifies one row as it is read and passes a new real path on to be checked.</summary>
     /// <remarks>
-    ///     In this order: a skip marker is counted as Skipped; an empty path is counted (and its ID kept when there is an ID column); any other path is looked up in
-    ///     <paramref name="seen" />, where a key seen before is a Duplicate and a new key is Distinct and written to the channel. Only the reader calls this, one row at a time.
+    ///     In this order: a skip marker is counted as Skipped; an empty path is counted for its table (and its ID kept when the table has an ID column); any other path is looked
+    ///     up in <paramref name="seen" />, where a key of the same table seen before is a Duplicate and a new key is Distinct and written to the channel. Only the reader calls
+    ///     this, one row at a time.
     /// </remarks>
+    /// <param name="tableIndex">The position of the row's table in the run.</param>
     /// <param name="row">The row as read.</param>
-    /// <param name="hasIdColumn">Whether the audit has an ID column.</param>
-    /// <param name="seen">The keys of the real paths seen so far.</param>
-    /// <param name="emptyPathIds">Receives the ID of each empty-path row.</param>
+    /// <param name="hasIdColumn">Whether the row's table has an ID column.</param>
+    /// <param name="seen">The keys of the real paths seen so far, each hashed with its table.</param>
+    /// <param name="emptyPathCounts">Receives the count of empty-path rows, one per table.</param>
+    /// <param name="emptyPathIds">Receives the ID of each empty-path row, one list per table; <see langword="null" /> for a table with no ID column.</param>
     /// <param name="progress">Receives the counts.</param>
     /// <param name="writer">The channel that feeds the file checks.</param>
     /// <param name="cancellationToken">Stops the wait for room in the channel.</param>
     /// <returns>A task that ends when the row has been handled, which for a new real path is when it has a place in the channel.</returns>
-    private static ValueTask Classify(IndexRow                row,
-                                      bool                    hasIdColumn,
-                                      PathKeySet              seen,
-                                      List<string>            emptyPathIds,
-                                      AuditProgress           progress,
-                                      ChannelWriter<IndexRow> writer,
-                                      CancellationToken       cancellationToken)
+    private static ValueTask Classify(int                                           tableIndex,
+                                      IndexRow                                      row,
+                                      bool                                          hasIdColumn,
+                                      PathKeySet                                    seen,
+                                      long[]                                        emptyPathCounts,
+                                      List<string>?[]                               emptyPathIds,
+                                      AuditProgress                                 progress,
+                                      ChannelWriter<(int TableIndex, IndexRow Row)> writer,
+                                      CancellationToken                             cancellationToken)
     {
         if (SkipMarker.IsSkipped(row.Path))
         {
@@ -256,17 +311,17 @@ public static class AuditRunner
 
         if (string.IsNullOrWhiteSpace(row.Path))
         {
-            if (hasIdColumn)
-            {
-                emptyPathIds.Add(row.Id ?? string.Empty);
-            }
+            emptyPathCounts[tableIndex]++;
+
+            emptyPathIds[tableIndex]
+                ?.Add(row.Id ?? string.Empty);
 
             progress.AddEmptyPath();
 
             return ValueTask.CompletedTask;
         }
 
-        if (!seen.Add(row.Path, row.Id, hasIdColumn))
+        if (!seen.Add(tableIndex, row.Path, row.Id, hasIdColumn))
         {
             progress.AddDuplicate();
 
@@ -275,6 +330,6 @@ public static class AuditRunner
 
         progress.AddDistinct();
 
-        return writer.WriteAsync(row, cancellationToken);
+        return writer.WriteAsync((tableIndex, row), cancellationToken);
     }
 }

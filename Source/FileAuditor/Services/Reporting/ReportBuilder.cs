@@ -36,11 +36,19 @@ public static class ReportBuilder
 
         lines.Add(string.Empty);
 
-        AddSection(lines, title: "Missing Files", emptyText: "No missing files.", MissingOrder, report);
+        for (int index = 0; index < report.Tables.Count; index++)
+        {
+            if (index > 0)
+            {
+                lines.Add(string.Empty);
+            }
 
-        lines.Add(string.Empty);
+            AddSection(lines, title: "Missing Files", emptyText: "No missing files.", MissingOrder, report, index);
 
-        AddSection(lines, title: "Unverified Files", emptyText: "No unverified files.", UnverifiedOrder, report);
+            lines.Add(string.Empty);
+
+            AddSection(lines, title: "Unverified Files", emptyText: "No unverified files.", UnverifiedOrder, report, index);
+        }
 
         return ReportFormat.Join(lines);
     }
@@ -51,19 +59,37 @@ public static class ReportBuilder
     private static void AddHeader(List<string> lines, AuditReport report)
     {
         AppSettings settings = report.Settings;
-        IndexTarget target   = IndexTarget.First(settings);
 
         lines.Add(item: "File Auditor Missing Report");
         lines.Add(item: "===========================");
         lines.Add(string.Empty);
 
-        ReportFormat.AddConnectionLines(lines, settings);
+        AddTables(lines, report.Tables);
 
-        lines.Add(Labelled(label: "ID column:", HasIdColumn(target) ? target.IdColumn : "(none)"));
         lines.Add(Labelled(label: "Empty files:", settings.ReportEmptyFiles ? "Reported as missing" : "Not reported"));
 
         ReportFormat.AddProjectLines(lines, settings);
         ReportFormat.AddTimingLines(lines, report.StartedUtc, report.FinishedUtc, report.Result, report.FailureMessage);
+    }
+
+    /// <summary>Adds the Tables block: each table's name, then its path and ID columns, the ID column parts aligned across the entries.</summary>
+    /// <param name="lines">The report's lines.</param>
+    /// <param name="tables">The tables of the run, in run order.</param>
+    private static void AddTables(List<string> lines, IReadOnlyList<AuditedTable> tables)
+    {
+        string[] pathParts = [.. tables.Select(table => $"Path column: {Flatten(table.Target.PathColumn)}")];
+
+        int pathWidth = pathParts.Length is 0 ? 0 : pathParts.Max(part => part.Length);
+
+        for (int index = 0; index < tables.Count; index++)
+        {
+            IndexTarget target = tables[index].Target;
+
+            string idPart = $"ID column: {(HasIdColumn(target) ? Flatten(target.IdColumn) : "(none)")}";
+
+            lines.Add(index is 0 ? Labelled(label: "Tables:", target.DisplayName) : ReportFormat.Indented(target.DisplayName, extra: 0));
+            lines.Add(ReportFormat.Indented(pathParts[index].PadRight(pathWidth) + ColumnGap + idPart, extra: 2));
+        }
     }
 
     /// <summary>Adds the Summary block: the counts of every kind of row and result.</summary>
@@ -103,14 +129,19 @@ public static class ReportBuilder
     /// <param name="emptyText">The line shown when the section has no files.</param>
     /// <param name="order">The outcomes the section lists, in the order they appear.</param>
     /// <param name="report">The audit to report on.</param>
-    private static void AddSection(List<string> lines, string title, string emptyText, CheckOutcomes[] order, AuditReport report)
+    /// <param name="tableIndex">The position of the table the section is for.</param>
+    private static void AddSection(List<string> lines, string title, string emptyText, CheckOutcomes[] order, AuditReport report, int tableIndex)
     {
+        AuditedTable table = report.Tables[tableIndex];
+
+        CheckResult[] problems = [.. report.Problems.Where(result => result.TableIndex == tableIndex)];
+
         List<(CheckOutcomes Outcome, List<CheckResult> Results)> groups =
         [
             .. from outcome in order
                let results = (List<CheckResult>)
                [
-                   .. report.Problems.Where(result => result.Outcome == outcome)
+                   .. problems.Where(result => result.Outcome == outcome)
                             .OrderBy(result => result.Row.Path, StringComparer.OrdinalIgnoreCase)
                             .ThenBy(result => result.Row.Path, StringComparer.Ordinal)
                             .ThenBy(result => result.Row.Id        ?? string.Empty, StringComparer.Ordinal)
@@ -122,10 +153,10 @@ public static class ReportBuilder
         ];
 
         // The empty-path group sits in the Unverified order but is built from the empty-path count and IDs, not from the problems.
-        bool hasEmptyGroup = order.Contains(CheckOutcomes.UnverifiedPathEmpty) && report.Counts.EmptyPaths > 0;
+        bool hasEmptyGroup = order.Contains(CheckOutcomes.UnverifiedPathEmpty) && table.EmptyPaths > 0;
 
-        long   total   = groups.Sum(group => (long)group.Results.Count) + (hasEmptyGroup ? report.Counts.EmptyPaths : 0);
-        string heading = $"{title} ({Count(total)})";
+        long   total   = groups.Sum(group => (long)group.Results.Count) + (hasEmptyGroup ? table.EmptyPaths : 0);
+        string heading = $"{title} ({Count(total)} · {Flatten(table.Target.DisplayName)})";
 
         lines.Add(heading);
         lines.Add(new string(c: '-', heading.Length));
@@ -150,7 +181,7 @@ public static class ReportBuilder
 
                 first = false;
 
-                AddEmptyPathGroup(lines, report);
+                AddEmptyPathGroup(lines, table);
             }
 
             List<CheckResult>? results = groups.Where(group => group.Outcome == outcome)
@@ -171,27 +202,27 @@ public static class ReportBuilder
 
             lines.Add($"[{GroupTitle(outcome)} ({Count(results.Count)})]");
 
-            AddFileLines(lines, outcome, results, report.Settings);
+            AddFileLines(lines, outcome, results, table.Target);
         }
     }
 
     /// <summary>Adds the Path is empty in the index table group: one line per ID read, or the single note that says there is no ID column.</summary>
     /// <param name="lines">The report's lines.</param>
-    /// <param name="report">The audit to report on.</param>
-    private static void AddEmptyPathGroup(List<string> lines, AuditReport report)
+    /// <param name="table">The table the group is for.</param>
+    private static void AddEmptyPathGroup(List<string> lines, AuditedTable table)
     {
-        lines.Add($"[{GroupTitle(CheckOutcomes.UnverifiedPathEmpty)} ({Count(report.Counts.EmptyPaths)})]");
+        lines.Add($"[{GroupTitle(CheckOutcomes.UnverifiedPathEmpty)} ({Count(table.EmptyPaths)})]");
 
-        if (report.EmptyPathIds is null)
+        if (table.EmptyPathIds is null)
         {
             lines.Add(item: "Missing filepaths not listed because no ID column was specified");
 
             return;
         }
 
-        string[] ids = [.. report.EmptyPathIds.Order(StringComparer.OrdinalIgnoreCase).ThenBy(id => id, StringComparer.Ordinal)];
+        string[] ids = [.. table.EmptyPathIds.Order(StringComparer.OrdinalIgnoreCase).ThenBy(id => id, StringComparer.Ordinal)];
 
-        string idColumn = IndexTarget.First(report.Settings).IdColumn;
+        string idColumn = table.Target.IdColumn;
 
         foreach (string id in ids)
         {
@@ -203,11 +234,10 @@ public static class ReportBuilder
     /// <param name="lines">The report's lines.</param>
     /// <param name="outcome">The outcome the group lists.</param>
     /// <param name="results">The group's files.</param>
-    /// <param name="settings">The settings the run used.</param>
-    private static void AddFileLines(List<string> lines, CheckOutcomes outcome, List<CheckResult> results, AppSettings settings)
+    /// <param name="target">The table the files are listed under, whose ID column the lines use.</param>
+    private static void AddFileLines(List<string> lines, CheckOutcomes outcome, List<CheckResult> results, IndexTarget target)
     {
-        IndexTarget target = IndexTarget.First(settings);
-        bool        hasId  = HasIdColumn(target);
+        bool hasId = HasIdColumn(target);
 
         string[] ids = [.. results.Select(result => hasId ? $"{target.IdColumn} {Flatten(result.Row.Id ?? string.Empty)}" : string.Empty)];
 
