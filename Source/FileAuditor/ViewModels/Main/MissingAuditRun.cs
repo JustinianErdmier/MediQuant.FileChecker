@@ -57,7 +57,17 @@ public sealed class MissingAuditRun(AuditViewModel audit, AuditRequest request) 
     /// </returns>
     private async Task<string?> SaveResultsAsync(AuditReport report, CancellationToken cancellationToken)
     {
-        IReadOnlyList<DatabaseResults> databases = ResultRows.Build(report);
+        IReadOnlyList<DatabaseResults> databases;
+
+        try
+        {
+            databases = ResultRows.Build(report);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // The report is written and the run is complete; a failure to build the rows is a failure to save, not of the run.
+            return $"The audit's results could not be saved:\n\n{exception.Message}\n\nThe audit report was written and is complete.";
+        }
 
         if (databases.Count is 0)
         {

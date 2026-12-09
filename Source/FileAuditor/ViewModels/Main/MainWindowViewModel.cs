@@ -566,16 +566,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
         else if (status is "Completed" && !stopRequested)
         {
             // The saving error comes first and takes the sound and the flash, so they happen once.
-            bool hasSaveError = outcome?.SaveError is not null;
+            string? saveError = outcome?.SaveError;
 
-            if (outcome?.SaveError is { } saveError)
+            if (saveError is not null)
             {
                 await _dialogues.ShowRunFailedAsync(saveError);
             }
 
             string message = $"{run.FinishedTitle}\n\n{run.FinishedFigures}\n\nThe report was saved to:\n{PathText.Breakable(reportPath.FullPath)}";
 
-            if (await _dialogues.ShowFinishedAsync(message, requestAttention: !hasSaveError))
+            if (await _dialogues.ShowFinishedAsync(message, requestAttention: saveError is null))
             {
                 await OpenReportAsync(reportPath.FullPath);
             }

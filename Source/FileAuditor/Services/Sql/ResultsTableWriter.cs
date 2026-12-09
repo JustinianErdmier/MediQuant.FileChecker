@@ -9,8 +9,11 @@ public static class ResultsTableWriter
     /// <summary>How long the preparation command and each batch may take, in seconds.</summary>
     private const int TimeoutSeconds = 120;
 
+    /// <summary>The name of the column that holds when the audit ran, the only one that is not text.</summary>
+    private const string AuditedUtcColumn = "AuditedUtc";
+
     /// <summary>The columns of the results table that the rows fill, in the order of a row's values; the row number is left to SQL Server.</summary>
-    private static readonly string[] ColumnNames = ["AuditedUtc", "AuditDirection", "AuditStage", "SourceTable", "FileId", "FilePath", "Outcome"];
+    private static readonly string[] ColumnNames = [AuditedUtcColumn, "AuditDirection", "AuditStage", "SourceTable", "FileId", "FilePath", "Outcome"];
 
     /// <summary>
     ///     Creates the schema when it is missing, then the table when it is missing (an existing table is never altered), then takes an exclusive lock on the table until the
@@ -110,7 +113,7 @@ public static class ResultsTableWriter
 
         foreach (string column in ColumnNames)
         {
-            table.Columns.Add(column, column is "AuditedUtc" ? typeof(DateTimeOffset) : typeof(string));
+            table.Columns.Add(column, column == AuditedUtcColumn ? typeof(DateTimeOffset) : typeof(string));
         }
 
         for (int index = start; index < start + count; index++)
