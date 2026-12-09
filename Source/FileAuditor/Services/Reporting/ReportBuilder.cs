@@ -64,32 +64,12 @@ public static class ReportBuilder
         lines.Add(item: "===========================");
         lines.Add(string.Empty);
 
-        AddTables(lines, report.Tables);
+        ReportFormat.AddTableLines(lines, [.. report.Tables.Select(table => table.Target)], includeIdColumns: true);
 
         lines.Add(Labelled(label: "Empty files:", settings.ReportEmptyFiles ? "Reported as missing" : "Not reported"));
 
         ReportFormat.AddProjectLines(lines, settings);
         ReportFormat.AddTimingLines(lines, report.StartedUtc, report.FinishedUtc, report.Result, report.FailureMessage);
-    }
-
-    /// <summary>Adds the Tables block: each table's name, then its path and ID columns, the ID column parts aligned across the entries.</summary>
-    /// <param name="lines">The report's lines.</param>
-    /// <param name="tables">The tables of the run, in run order.</param>
-    private static void AddTables(List<string> lines, IReadOnlyList<AuditedTable> tables)
-    {
-        string[] pathParts = [.. tables.Select(table => $"Path column: {Flatten(table.Target.PathColumn)}")];
-
-        int pathWidth = pathParts.Length is 0 ? 0 : pathParts.Max(part => part.Length);
-
-        for (int index = 0; index < tables.Count; index++)
-        {
-            IndexTarget target = tables[index].Target;
-
-            string idPart = $"ID column: {(HasIdColumn(target) ? Flatten(target.IdColumn) : "(none)")}";
-
-            lines.Add(index is 0 ? Labelled(label: "Tables:", target.DisplayName) : ReportFormat.Indented(target.DisplayName, extra: 0));
-            lines.Add(ReportFormat.Indented(pathParts[index].PadRight(pathWidth) + ColumnGap + idPart, extra: 2));
-        }
     }
 
     /// <summary>Adds the Summary block: the counts of every kind of row and result.</summary>

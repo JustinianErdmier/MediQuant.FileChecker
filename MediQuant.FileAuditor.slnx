@@ -25,6 +25,7 @@
     <Folder Name="/Docs/Ledgers/Epic-3-Team-Feedback/">
         <File Path="Docs/Ledgers/Epic-3-Team-Feedback/milestone-1-ledger.md" />
         <File Path="Docs/Ledgers/Epic-3-Team-Feedback/milestone-2-ledger.md" />
+        <File Path="Docs/Ledgers/Epic-3-Team-Feedback/milestone-3-ledger.md" />
     </Folder>
     <Folder Name="/Docs/Plans/" />
     <Folder Name="/Docs/Plans/Epic-1-MVP/">
@@ -48,6 +49,7 @@
     <Folder Name="/Docs/Plans/Epic-3-Team-Feedback/">
         <File Path="Docs/Plans/Epic-3-Team-Feedback/milestone-1-sql-setup-tab.md" />
         <File Path="Docs/Plans/Epic-3-Team-Feedback/milestone-2-missing-audit-across-tables.md" />
+        <File Path="Docs/Plans/Epic-3-Team-Feedback/milestone-3-unindexed-audit-across-tables.md" />
     </Folder>
     <Folder Name="/Docs/Specs/">
         <File Path="Docs/Specs/1-file-auditor-master-design.md" />

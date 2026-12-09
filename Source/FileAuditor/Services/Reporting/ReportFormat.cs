@@ -6,7 +6,7 @@ public static class ReportFormat
     /// <summary>The column, 17 characters from the left, at which every value starts: the longest label (<c>Project folder:</c>, 15 characters) plus a two-space gap.</summary>
     private const int LabelWidth = 17;
 
-    /// <summary>The gap between the columns of an Other errors line.</summary>
+    /// <summary>The gap between the columns of a report line: an Other errors line's, and the Path column and ID column parts of a Tables entry.</summary>
     public const string ColumnGap = "   ";
 
     /// <summary>The line ending of every report.</summary>
@@ -28,17 +28,33 @@ public static class ReportFormat
         return stringBuilder.ToString();
     }
 
-    /// <summary>Adds the Server, Database, Table and Path column lines.</summary>
+    /// <summary>Adds the Tables block: each table's name, then its path column and, when asked, its ID column, the ID column parts aligned across the entries.</summary>
     /// <param name="lines">The report's lines.</param>
-    /// <param name="settings">The settings the run used.</param>
-    public static void AddConnectionLines(List<string> lines, AppSettings settings)
+    /// <param name="targets">The tables of the run, in run order.</param>
+    /// <param name="includeIdColumns">Whether each entry's second line also names the ID column.</param>
+    public static void AddTableLines(List<string> lines, IReadOnlyList<IndexTarget> targets, bool includeIdColumns)
     {
-        IndexTarget target = IndexTarget.First(settings);
+        string[] pathParts = [.. targets.Select(target => $"Path column: {Flatten(target.PathColumn)}")];
 
-        lines.Add(Labelled(label: "Server:", target.Server));
-        lines.Add(Labelled(label: "Database:", target.Database));
-        lines.Add(Labelled(label: "Table:", target.Table));
-        lines.Add(Labelled(label: "Path column:", target.PathColumn));
+        int pathWidth = pathParts.Length is 0 ? 0 : pathParts.Max(part => part.Length);
+
+        for (int index = 0; index < targets.Count; index++)
+        {
+            IndexTarget target = targets[index];
+
+            lines.Add(index is 0 ? Labelled(label: "Tables:", target.DisplayName) : Indented(target.DisplayName, extra: 0));
+
+            if (includeIdColumns)
+            {
+                string idPart = $"ID column: {(string.IsNullOrWhiteSpace(target.IdColumn) ? "(none)" : Flatten(target.IdColumn))}";
+
+                lines.Add(Indented(pathParts[index].PadRight(pathWidth) + ColumnGap + idPart, extra: 2));
+            }
+            else
+            {
+                lines.Add(Indented(pathParts[index], extra: 2));
+            }
+        }
     }
 
     /// <summary>Adds the Project folder, Project stage and Audit stage lines; a custom report location has no project lines.</summary>

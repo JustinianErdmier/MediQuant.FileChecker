@@ -64,7 +64,7 @@ public static class AuditRunner
 
                 if (columnType.IsError)
                 {
-                    return WithTable(columnType.FirstError, target);
+                    return SqlErrors.WithTable(columnType.FirstError, target);
                 }
 
                 // The type check only; the Missing Files audit converts nothing.
@@ -91,7 +91,7 @@ public static class AuditRunner
 
                 if (counted.IsError)
                 {
-                    return WithTable(counted.FirstError, targets[index]);
+                    return SqlErrors.WithTable(counted.FirstError, targets[index]);
                 }
 
                 total += counted.Value;
@@ -156,7 +156,7 @@ public static class AuditRunner
                                              // The first table that fails ends the run; the tables after it are not read.
                                              if (tableResult.IsError)
                                              {
-                                                 readResult = WithTable(tableResult.FirstError, targets[tableIndex]);
+                                                 readResult = SqlErrors.WithTable(tableResult.FirstError, targets[tableIndex]);
 
                                                  break;
                                              }
@@ -220,7 +220,7 @@ public static class AuditRunner
         catch (Exception exception)
         {
             // Anything but a user stop, or a SQL error: report it like a mid-run SQL failure, keeping what was checked.
-            readResult = WithTable(AuditErrors.ReadFailed(exception.Message), targets[readingTable]);
+            readResult = SqlErrors.WithTable(AuditErrors.ReadFailed(exception.Message), targets[readingTable]);
         }
 
         AuditResultKinds result         = AuditResultKinds.Completed;
@@ -269,12 +269,6 @@ public static class AuditRunner
 
         return report;
     }
-
-    /// <summary>Adds the table to an error, so a run over several tables says which one failed.</summary>
-    /// <param name="error">The error; its code is kept.</param>
-    /// <param name="target">The table that failed.</param>
-    /// <returns>A failure with the same code and the message followed by a blank line and the table's full name.</returns>
-    private static Error WithTable(Error error, IndexTarget target) => Error.Failure(error.Code, $"{error.Description}\n\nTable: {target.DisplayName}");
 
     /// <summary>Classifies one row as it is read and passes a new real path on to be checked.</summary>
     /// <remarks>
