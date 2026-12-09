@@ -67,8 +67,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <param name="projectSettingsService">Holds the open project's settings file and saves it when an audit starts.</param>
     public MainWindowViewModel(DialogueService dialogues, ProjectSettingsService projectSettingsService)
     {
-        AppSettings settings = AppSettings.Default;
-
         _dialogues              = dialogues;
         _projectSettingsService = projectSettingsService;
         _preflight              = new PreflightChecker(dialogues, projectSettingsService);
@@ -387,9 +385,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <param name="direction">The audit direction.</param>
     /// <returns>The direction's Report group.</returns>
     /// <remarks>
-    ///     Every direction has a tab, after the SQL Setup tab, which has no direction. Checklist for adding another: the constructor's tab and Report PropertyChanged subscriptions (<c>OnInputChanged</c> and <c>OnReportChanged</c>
-    ///     ); <see cref="Snapshot" />; <c>LoadAll</c>; <c>ReportFor</c>; <c>AuditFor</c>; <c>SelectedDirection</c>; <c>StartAsync</c> (the run and its pre-flight inputs); and the
-    ///     <c>TabItem</c> in <c>MainWindow.axaml</c>.
+    ///     Every direction has a tab, after the SQL Setup tab, which has no direction. Checklist for adding another: the constructor's tab and Report PropertyChanged
+    ///     subscriptions (<c>OnInputChanged</c> and <c>OnReportChanged</c>); <see cref="Snapshot" />; <c>LoadAll</c>; <c>ReportFor</c>; <c>AuditFor</c>; <c>SelectedDirection</c>;
+    ///     <c>StartAsync</c> (the run and its pre-flight inputs); and the <c>TabItem</c> in <c>MainWindow.axaml</c>.
     /// </remarks>
     private ReportViewModel ReportFor(AuditDirections direction)
         => direction switch

@@ -111,7 +111,9 @@ public static class SettingsStore
                        .Any(property => knownPropertyNames.Contains(property.Name));
     }
 
-    /// <summary>Maps the settings to the file shape. Every member is set but the 2.0.0 keys and an empty ID column, which are left <see langword="null" /> and so not written.</summary>
+    /// <summary>
+    ///     Maps the settings to the file shape. Every member is set but the 2.0.0 keys and an empty ID column, which are left <see langword="null" /> and so not written.
+    /// </summary>
     /// <param name="settings">The settings to map.</param>
     /// <returns>The file shape of the settings.</returns>
     private static ProjectFile ToFile(AppSettings settings)
@@ -179,7 +181,9 @@ public static class SettingsStore
             ]
         };
 
-    /// <summary>Maps the flat keys of a 2.0.0 project file to the databases list: one database holding one table, or none when every one of its identifying keys is empty.</summary>
+    /// <summary>
+    ///     Maps the flat keys of a 2.0.0 project file to the databases list: one database holding one table, or none when every one of its identifying keys is empty.
+    /// </summary>
     /// <param name="file">The file shape read from disk.</param>
     /// <returns>The databases that are kept.</returns>
     private static DatabaseSettings[] FromLegacy(ProjectFile file)
@@ -251,6 +255,7 @@ public static class SettingsStore
 
         return [.. keptDatabases];
     }
+
     /// <summary>
     ///     Maps the scan folders of a project file. A null list is empty; a null element or one without a path is dropped; a null <c>IncludeSubfolders</c> is <see langword="true" />
     ///     .

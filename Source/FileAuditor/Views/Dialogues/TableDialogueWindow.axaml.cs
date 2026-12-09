@@ -53,7 +53,7 @@ public partial class TableDialogueWindow : ClassicWindow
                     SetupFields.Table      => TableBox,
                     SetupFields.PathColumn => PathColumnBox,
                     SetupFields.IdColumn   => IdColumnBox,
-                    _                      => throw new UnreachableException()
+                    var _                  => throw new UnreachableException()
                 };
 
                 box.Focus();

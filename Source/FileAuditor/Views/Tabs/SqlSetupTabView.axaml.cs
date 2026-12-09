@@ -45,8 +45,8 @@ public partial class SqlSetupTabView : UserControl
     }
 
     /// <summary>
-    ///     Hands the focus on from a list to one of its rows when the list itself receives it, as an access key does: to the selected row, or to the first when none is selected. A list
-    ///     that holds no row keeps the focus.
+    ///     Hands the focus on from a list to one of its rows when the list itself receives it, as an access key does: to the selected row, or to the first when none is selected.
+    ///     A list that holds no row keeps the focus.
     /// </summary>
     /// <param name="sender">The list that received the focus.</param>
     /// <param name="eventArgs">The event data.</param>

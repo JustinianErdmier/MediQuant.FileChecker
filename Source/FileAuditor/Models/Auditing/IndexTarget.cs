@@ -8,12 +8,9 @@ namespace FileAuditor.Models.Auditing;
 /// <param name="IdColumn">The name of the optional ID column, empty when there is none.</param>
 public sealed record IndexTarget(string Server, string Database, string Table, string PathColumn, string IdColumn)
 {
-    /// <summary>Gets the name the table goes by in messages: the server, the database and the table.</summary>
-    public string DisplayName => $"{Server}/{Database}.{Table}";
-
     /// <summary>Gets the first table of the first database that has a table.</summary>
     /// <param name="settings">The settings to read.</param>
-    /// <returns>The target, or one of five empty strings when no database has a table.</returns>
+    /// <returns>The target, or a target of five empty strings when no database has a table.</returns>
     public static IndexTarget First(AppSettings settings)
     {
         foreach (DatabaseSettings database in settings.Databases)

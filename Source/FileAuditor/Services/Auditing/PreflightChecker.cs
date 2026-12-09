@@ -12,8 +12,8 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
     private static readonly TimeSpan VarcharLookupTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    ///     Runs the checks in order: the database list (empty databases, missing names, identifiers), the two reports' custom names, the Unindexed direction's folders and file types, custom file name, custom location form, report
-    ///     folder, existing report, then the varchar path column warning (last, and only while it is unanswered for the current column).
+    ///     Runs the checks in order: the database list (empty databases, missing names, identifiers), the two reports' custom names, the Unindexed direction's folders and file types,
+    ///     custom file name, custom location form, report folder, existing report, then the varchar path column warning (last, and only while it is unanswered for the current column).
     /// </summary>
     /// <param name="settings">The settings to audit with.</param>
     /// <param name="direction">The audit direction, which decides the report file name.</param>
@@ -329,17 +329,16 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
         return true;
     }
 
-    /// <summary>Finds the first problem with the database list: a database with no tables, one with no server or database name, then a table whose identifiers are refused.</summary>
+    /// <summary>
+    ///     Finds the first problem with the database list: a database with no tables, one with no server or database name, then a table whose identifiers are refused.
+    /// </summary>
     /// <param name="databases">The databases and tables to audit.</param>
     /// <returns>The message to show, or <see langword="null" /> when every database and table is usable.</returns>
     private static string? FindDatabaseListProblem(DatabaseSettings[] databases)
     {
         if (databases.Length is 0)
         {
-            // Nothing to audit: the empty table name gets the same message an empty Table field always did.
-            ErrorOr<AuditQuery> empty = QueryBuilder.Build(table: "", pathColumn: "", idColumn: "");
-
-            return empty.IsError ? empty.FirstError.Description : "Add a database and a table on the SQL Setup tab.";
+            return "Add a database and a table on the SQL Setup tab.";
         }
 
         foreach (DatabaseSettings database in databases)
@@ -375,7 +374,7 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
         return null;
     }
 
-    /// <summary>Gets a database's server and name, trimmed, separated by a slash.</summary>
+    /// <summary>Gets a database's server and name, trimmed, separated by a slash. It trims because hand-edited values may carry spaces.</summary>
     /// <param name="database">The database.</param>
     /// <returns>The text to show in a message.</returns>
     private static string TrimmedName(DatabaseSettings database)

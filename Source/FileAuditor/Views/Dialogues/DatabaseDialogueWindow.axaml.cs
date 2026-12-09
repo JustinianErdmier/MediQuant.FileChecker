@@ -52,7 +52,7 @@ public partial class DatabaseDialogueWindow : ClassicWindow
                 {
                     SetupFields.Server   => ServerBox,
                     SetupFields.Database => DatabaseBox,
-                    _                    => throw new UnreachableException()
+                    var _                => throw new UnreachableException()
                 };
 
                 box.Focus();

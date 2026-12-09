@@ -191,9 +191,11 @@ public static class ReportBuilder
 
         string[] ids = [.. report.EmptyPathIds.Order(StringComparer.OrdinalIgnoreCase).ThenBy(id => id, StringComparer.Ordinal)];
 
+        string idColumn = IndexTarget.First(report.Settings).IdColumn;
+
         foreach (string id in ids)
         {
-            lines.Add($"{IndexTarget.First(report.Settings).IdColumn} {Flatten(id)}".TrimEnd());
+            lines.Add($"{idColumn} {Flatten(id)}".TrimEnd());
         }
     }
 
