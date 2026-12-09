@@ -157,21 +157,21 @@ Expected on screen: Total files 25,014, Distinct 25,008, Duplicates 1, Skipped 1
   when there is one, with `ShowRunFailedAsync`. The finished dialogue follows as usual, with `requestAttention` false when the error dialogue came first, so the sound and flash
   happen once.
 - [x] **Step 4: Build clean and commit.** `feat(✨): save the missing files audit's results to each database`
-- [ ] **Step 5: Create the fixture and enter the project** (controller).
-- [ ] **Step 6: Verify a run** (controller). The expected figures and rows above. In `FileAuditorM4A`: both IDs of `gone.txt`; `Missing — Empty` for `4`; `Unverified — Invalid
+- [x] **Step 5: Create the fixture and enter the project** (controller).
+- [x] **Step 6: Verify a run** (controller). The expected figures and rows above. In `FileAuditorM4A`: both IDs of `gone.txt`; `Missing — Empty` for `4`; `Unverified — Invalid
   characters in path` for `8`; three empty-path rows with a `NULL` path and the IDs `5`, `NULL` and blank; `nullid.txt` and `gone2.txt` with a `NULL` ID; `AuditStage` `NULL`. Both
   databases hold one `AuditedUtc`, the report's *Started* in UTC. The report lists the empty-path IDs as milestone 3's would.
-- [ ] **Step 7: Verify a second run and a failed run** (controller). A second run doubles both counts, under two `AuditedUtc` values. Then add `dbo.IndexE` under `FileAuditorM4C`
+- [x] **Step 7: Verify a second run and a failed run** (controller). A second run doubles both counts, under two `AuditedUtc` values. Then add `dbo.IndexE` under `FileAuditorM4C`
   and run: the divide-by-zero error appears, the report reads `Failed`, and neither count changes. Remove `dbo.IndexE`.
-- [ ] **Step 8: Verify failed writes** (controller). In `FileAuditorM4A` replace the table with one holding only `ResultId int`. In `FileAuditorM4B` drop the table and the schema
+- [x] **Step 8: Verify failed writes** (controller). In `FileAuditorM4A` replace the table with one holding only `ResultId int`. In `FileAuditorM4B` drop the table and the schema
   and add `CREATE TRIGGER NoTables ON DATABASE FOR CREATE_TABLE AS THROW 50000, 'No tables here.', 1;`. Run: one error dialogue lists both databases in order with their messages,
   then the finished dialogue; the status reads `Completed`, the report is written, and `FileAuditorM4B` still has no `_DMS_` schema. Drop the trigger and the `FileAuditorM4A`
   table, and run again: 9 rows and 25,000 rows, with no error.
-- [ ] **Step 9: Verify Stop while saving** (controller). Hold an exclusive lock on `FileAuditorM4B`'s results table from a second connection for a minute (`BEGIN TRAN; SELECT TOP 1
+- [x] **Step 9: Verify Stop while saving** (controller). Hold an exclusive lock on `FileAuditorM4B`'s results table from a second connection for a minute (`BEGIN TRAN; SELECT TOP 1
   1 FROM [_DMS_].[FileAuditResults] WITH (TABLOCKX, HOLDLOCK); WAITFOR DELAY '00:01:00'; ROLLBACK`), then run: the status reads `Saving results...`. Stop: the status reads
   `Completed` at once, with no dialogue; the report is written, `FileAuditorM4A` has this run's 9 rows and `FileAuditorM4B` none. Repeat, closing the window and answering *Yes*
   instead: the app exits, with the same rows.
-- [ ] **Step 10: Verify the audit stage** (controller), only if no `U:` drive is mapped: `subst U: $env:TEMP\FileAuditorM4`, untick Custom, set a project folder, and run;
+- [x] **Step 10: Verify the audit stage** (controller), only if no `U:` drive is mapped: `subst U: $env:TEMP\FileAuditorM4`, untick Custom, set a project folder, and run;
   `AuditStage` reads `Interim`. Then `subst U: /D`. **If `U:` is mapped, do not run this**: it would write into the team's project share; record it as not run.
 
 ### Task 3: The SDD
@@ -179,9 +179,9 @@ Expected on screen: Total files 25,014, Distinct 25,008, Duplicates 1, Skipped 1
 **Files:**
 - Modify: `Docs/Specs/1-file-auditor-master-design.md`, `Docs/Ledgers/Epic-3-Team-Feedback/milestone-4-ledger.md`, this plan (ticks)
 
-- [ ] **Step 1: Amend the SDD** as the spec's §7 lists: §1 and §2 (the results table, the app's second output and the first thing it writes to SQL Server), §5.5 (`Saving
+- [x] **Step 1: Amend the SDD** as the spec's §7 lists: §1 and §2 (the results table, the app's second output and the first thing it writes to SQL Server), §5.5 (`Saving
   results...`), §6.2 (its "SQL does nothing else" is about the audit's reads), §6.4 (the write after the report, the failure dialogue, Stop and the close question during it), §9
   (the new types; *Storage* and *No crash log* allow for the results table) and §10 (the user's decisions and Claude's marked apart, from the spec and the ledger's rulings). Also
   §5's end-of-run dialogues (the save error first, one sound). Add a section **§6.6 The results table** holding the spec's §4 and §5, so the table's shape is in the contract.
-- [ ] **Step 2: Check the wrap and the encoding** of every changed Markdown file.
-- [ ] **Step 3: Commit.** `docs(📝): record the results table in the design`
+- [x] **Step 2: Check the wrap and the encoding** of every changed Markdown file.
+- [x] **Step 3: Commit.** `docs(📝): record the results table in the design`
