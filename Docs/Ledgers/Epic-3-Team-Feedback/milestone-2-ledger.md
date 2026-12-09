@@ -48,6 +48,10 @@ in the plan, what is still outstanding and when to revisit it, and the incidents
   - A third varchar table, IndexD, `varchar(max)`, added through the Add Table dialogue: Start warned about it alone, with the one-column text.
   - After *Close project* and reopening, the warning came back for all three tables.
   - With all four tables pointed at an unreachable server (10.255.255.1), the run's error arrived 13–23 seconds after Start: one connection wait, not four.
+- **The final review's fix wave** (run by the controller in the app): with IndexC's ID column set to a column that does not exist, the run failed part-way at IndexC. The
+  dialogue read `Invalid column name 'scan_idx'.`, a blank line, then `Table: (localdb)\MSSQLLocalDB/FileAuditorM2B.dbo.IndexC`. The report so far was written, with
+  `Result: Failed — Invalid column name 'scan_idx'.  Table: (localdb)\MSSQLLocalDB/FileAuditorM2B.dbo.IndexC`.
+- The fixture databases `FileAuditorM2A` and `FileAuditorM2B`, and the fixture folder, were dropped when verification ended.
 
 ## Plan defects
 
@@ -57,7 +61,6 @@ in the plan, what is still outstanding and when to revisit it, and the incidents
 
 ## Outstanding
 
-- **Before the milestone's PR:** drop the fixture databases `FileAuditorM2A` and `FileAuditorM2B` when verification ends (IndexD still exists in `FileAuditorM2A`).
 - **For the final review (settled):**
   - The run's SQL error naming no table is fixed in the final review's wave (see Rulings).
   - The one-column varchar text names only the column, not the table. It is kept word for word, as the spec requires, and left for the user to decide.
