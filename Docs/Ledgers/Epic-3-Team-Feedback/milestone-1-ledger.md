@@ -22,9 +22,9 @@ still outstanding and when to revisit it, the incidents, and what the GUI checks
   the full map is in SDD §11.
 - **Task 3 — the list keys outrank the Tables *Edit...* button (SUPERSEDED by Task 5).** The first pass gave the `T` key to the Tables list, so the Tables *Edit...* button went
   without one. Task 5 narrowed the access-key scope (below) and gave the button `E`, so the two no longer compete.
-- **Task 3 — the Tables group header is a `TextBlock`**, so underscores in a database name always render literally. Whether the Classic group box parses a string header as access
-  text was not read from the package. Cost if wrong: none; the controller checked the Table dialogue's header too, and it shows `SRV1/InterimBJC_Soarian_DocStorage` with literal
-  underscores.
+- **Task 3 — the Tables group header is a `TextBlock`**, so underscores in a database name always render literally. Whether the Classic group box parses a string header as
+  access text was not read from the package. Cost if wrong: none; the Table dialogue's group header reads
+  `SRV1/InterimBJC_Soarian_DocStorage` with literal underscores (controller screenshot).
 - **Task 3 — `SelectedDirection` maps index -1 to no direction** (as 0), and throws for anything else. Cost if wrong: none.
 - **Task 3 — Close project and Open project select the SQL Setup tab** (`ResetProject` sets index 0), the controller's ruling on "a new or closed project starts on SQL Setup".
   Cost if wrong: the user stays on the tab they were on; one line reverted.
@@ -69,8 +69,8 @@ still outstanding and when to revisit it, the incidents, and what the GUI checks
 - **Task 3, Steps 5 and 6 and Task 5, Steps 1 and 2 ask for the app to be run and driven.** Computer use was refused from subagents, so the controller drove the GUI. The plan did
   not say who drives the app in a delegated run.
 - **Task 4 — the brief had no empty-list case.** All its checks iterate the list, so an empty list would have slipped through to the report checks. Ruled above.
-- **Task 4 — Interfaces named `DatabaseSettings.DisplayName`.** It ended up unused (the view-model rows carry their own `DisplayName`), and was deleted in the final review
-  together with the unused `IndexTarget.DisplayName`.
+- **Task 1 — Interfaces declared `DatabaseSettings.DisplayName` and `IndexTarget.DisplayName` (plan lines 77 and 84); Task 4 (line 242) only consumed the first.** Neither was
+  used in the end (the view-model rows carry their own `DisplayName`), and both were deleted in the final review.
 - **Task 5 — access keys.** The plan's first-pass scope ("unique within a window") contradicted the spec's wish for keys wherever a letter is free; the controller's scope ruling
   settled it, and SDD §5 was amended to match.
 - **A wrong finding, withdrawn.** The first Task 5 pass said SDD §11 was stale about *Start* being `A`; it was not (`St_art` is `A`), and the letter map has it back as `A`.
@@ -82,9 +82,9 @@ still outstanding and when to revisit it, the incidents, and what the GUI checks
   unsaved-settings prompt for the blank project. It was not compared with `main`. The final reviewer's analysis: SQL Setup cannot be the cause (the tab holds no
   report-location state), and it most likely predates this milestone. Revisit by running the same sequence on `main`.
 - **Milestones 2 and 3:** the audit still reads only the first table of the first database that has one (`IndexTarget.First`, SDD §6); the pre-flight message for an empty list
-  and the stopgap wording may be reworded; a run started while on SQL Setup is still unexercised (see below).
-- **Release:** drive the paths no SQL Server was available for: a run started from the SQL Setup tab, and a save from the window of a multi-database project; re-run the Alt+R
-  check by hand; confirm F5 and F1 on a real keyboard.
+  and the stopgap wording may be reworded; switching to SQL Setup during a run is still unexercised (see below).
+- **Release:** drive the paths no SQL Server was available for: switching to the SQL Setup tab during a run and Esc stopping it, and a save from the window of a multi-database
+  project; re-run the Alt+R check by hand; confirm F5 and F1 on a real keyboard.
 
 ### What the GUI checks did not cover
 
@@ -93,14 +93,16 @@ The controller drove the app throughout (see Incidents). These were not exercise
 - **Alt+R**, the Databases *Remove* key: the computer-use tool blocks it as a system shortcut.
 - **F5 and F1:** no effect under the tool; their bindings are unchanged from `main`. Ctrl+R and the File menu's *Start*, *Stop* and *View Report* on SQL Setup were checked and do
   nothing.
-- **A run started while on SQL Setup:** no SQL Server is available.
+- **Switching to SQL Setup during a run, and Esc stopping it (Review Focus 5):** no SQL Server was available.
+- **Start on Missing Files naming the first table's server in its error (Task 3 Step 6):** not exercised.
+- **A duplicate database refused, and Cancel pressed by its button** in the Database and Table dialogues: not exercised (Esc was).
 - **Saving a multi-database project from the window:** no round-trip of one was seen; opening a two-database project and *Close project* (file SHA-256 identical before and after)
   were.
 
-What the controller did observe: the blank-field error and refocus, the malformed-name and duplicate refusals, unchanged-edit acceptance, Esc and Cancel, double-click edit,
-adding and removing databases and tables with the confirmation, the headers, summary and status text, the three pre-flight messages for a table-less database, a blank server and
-a malformed table, Alt+S, Alt+T, Alt+D, Alt+A, Alt+E and Alt+M, the blank ID cell (no empty tooltip; a filled cell shows its value), and the Add Table dialogue at about 440 ×
-186.
+What the controller did observe: the blank-field error and refocus, the malformed table name and duplicate table refusals, unchanged-edit acceptance, Esc closing Add Table,
+double-click edit, adding and removing databases and tables with the confirmation, the headers, summary and status text, the three pre-flight messages for a table-less database,
+a blank server and a malformed table, Alt+S, Alt+T, Alt+D, Alt+A, Alt+E and Alt+M, the blank ID cell (no empty tooltip; a filled cell shows its value), and the Add Table dialogue
+at about 440 × 186.
 
 ### Disposition of the deferred minors
 
