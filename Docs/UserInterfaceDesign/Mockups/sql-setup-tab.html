@@ -1,0 +1,83 @@
+<style>
+    .w95 { background:#c0c0c0; border:2px outset #fff; color:#000; font-family:Tahoma,"MS Sans Serif",sans-serif; font-size:11px; width:400px; }
+    .w95 .title { background:linear-gradient(90deg,#000080,#1084d0); color:#fff; font-weight:bold; padding:2px 4px; }
+    .w95 .menu { border-bottom:1px solid #808080; padding:2px 6px; }
+    .w95 fieldset { border:2px groove #fff; margin:4px 6px; padding:2px 6px 6px; }
+    .w95 legend { padding:0 2px; }
+    .w95 .row { align-items:center; display:flex; gap:6px; margin:3px 0; }
+    .w95 .lbl { flex:none; width:74px; }
+    .w95 .box { background:#fff; border:2px inset #fff; flex:1; height:14px; line-height:14px; overflow:hidden; padding:0 3px; white-space:nowrap; }
+    .w95 .btn { background:#c0c0c0; border:2px outset #fff; min-width:62px; padding:1px 4px; text-align:center; }
+    .w95 .cb::before { background:#fff; border:2px inset #fff; content:""; display:inline-block; height:9px; margin-right:4px; vertical-align:-2px; width:9px; }
+    .w95 .cb.on::before { content:"✓"; font-size:9px; line-height:9px; text-align:center; }
+    .w95 .dim { color:#808080; }
+    .w95 .tabs { display:flex; margin:6px 6px 0; }
+    .w95 .tab { background:#c0c0c0; border:2px outset #fff; border-bottom:none; margin-right:-2px; padding:2px 8px; position:relative; top:2px; }
+    .w95 .tab.active { padding-bottom:4px; top:0; z-index:1; }
+    .w95 .sheet { border:2px outset #fff; margin:0 6px 4px; padding:2px 0 4px; }
+    .w95 .lv { background:#fff; border:2px inset #fff; flex:1; overflow:hidden; }
+    .w95 .lv .hd { display:flex; }
+    .w95 .lv .hd span { background:#c0c0c0; border:1px outset #fff; padding:0 3px; overflow:hidden; white-space:nowrap; }
+    .w95 .lv .r { display:flex; }
+    .w95 .lv .r span { padding:0 4px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .w95 .lv .r.sel span { background:#000080; color:#fff; }
+    .w95 .stack { display:flex; flex-direction:column; gap:4px; }
+    .w95 .status { border-top:1px solid #fff; display:flex; gap:2px; padding:2px; }
+    .w95 .status div { border:1px inset #fff; padding:0 4px; }
+    .w95 .status div:first-child { flex:1; }
+    .dlg { width:270px; margin-top:10px; }
+    .pair { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+    .note { font-size:13px; margin:6px 0 0; }
+</style>
+
+<h2>The SQL Setup tab — approach A, approved 2026-12-09</h2>
+<p class="subtitle">Two linked lists, edited in small modal dialogues. The Database and File Index Table groups are gone from the top of the window; Project Settings stays. The
+                    design spec is <code>Docs/Specs/Epic-3-Team-Feedback/milestone-1-sql-setup-tab-design.md</code>; the SDD §5 is the contract.</p>
+
+<div class="pair">
+    <div class="w95">
+        <div class="title">File Auditor</div>
+        <div class="menu"><u>F</u>ile&nbsp;&nbsp;<u>H</u>elp</div>
+        <fieldset><legend>Project Settings</legend>
+            <div class="row"><span class="cb on">Save project settings</span></div>
+            <div class="row dim" style="font-size:10px">Saved as FileAuditorSettings.json in the same folder as the audit reports.</div>
+        </fieldset>
+        <div class="tabs"><span class="tab active">SQL Setup</span><span class="tab">Missing Files</span><span class="tab">Unindexed Files</span></div>
+        <div class="sheet">
+            <fieldset><legend>Databases</legend>
+                <div class="row" style="align-items:flex-start">
+                    <div class="lv" style="height:62px">
+                        <div class="hd"><span style="width:110px">Server</span><span style="flex:1">Database</span></div>
+                        <div class="r sel"><span style="width:110px">KDCSQL15</span><span>InterimBJC_Soarian_DocStorage</span></div>
+                        <div class="r"><span style="width:110px">KDCSQL16</span><span>BJC_Scans</span></div>
+                    </div>
+                    <div class="stack"><span class="btn">Add...</span><span class="btn">Edit...</span><span class="btn">Remove</span></div>
+                </div>
+            </fieldset>
+            <fieldset><legend>Tables in KDCSQL15/InterimBJC_Soarian_DocStorage</legend>
+                <div class="row" style="align-items:flex-start">
+                    <div class="lv" style="height:62px">
+                        <div class="hd"><span style="width:110px">Table</span><span style="width:80px">Path column</span><span style="flex:1">ID column</span></div>
+                        <div class="r sel"><span style="width:110px">_DMS_Generic_Index</span><span style="width:80px">MQ_FullPath</span><span>doc_id</span></div>
+                        <div class="r"><span style="width:110px">_DMS_Legacy_Index</span><span style="width:80px">FullPath</span><span></span></div>
+                    </div>
+                    <div class="stack"><span class="btn">Add...</span><span class="btn">Edit...</span><span class="btn">Remove</span></div>
+                </div>
+            </fieldset>
+            <div class="row" style="margin:4px 8px"><span>2 databases, 3 tables.</span></div>
+        </div>
+        <div class="status"><div>Ready</div><div style="width:34px"></div></div>
+    </div>
+    <div class="w95 dlg">
+        <div class="title">Add Table</div>
+        <fieldset><legend>KDCSQL15/InterimBJC_Soarian_DocStorage</legend>
+            <div class="row"><span class="lbl">Table:</span><span class="box">dbo._DMS_Generic_Index</span></div>
+            <div class="row"><span class="lbl">Path column:</span><span class="box">MQ_FullPath</span></div>
+            <div class="row"><span class="lbl">ID column:</span><span class="box">doc_id</span><span class="dim">(Optional)</span></div>
+        </fieldset>
+        <div class="row" style="justify-content:flex-end;margin:6px"><span class="btn">OK</span><span class="btn">Cancel</span></div>
+    </div>
+</div>
+
+<p class="note">The <em>Add Database</em> / <em>Edit Database</em> dialogue holds <em>Server</em> and <em>Database</em> in the same form. Access keys are not drawn; the SDD §11
+                records them.</p>
