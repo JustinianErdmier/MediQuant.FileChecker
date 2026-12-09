@@ -1,6 +1,9 @@
 namespace FileAuditor.Services.Auditing;
 
-/// <summary>Runs one unindexed-files audit: loads the index paths as hashes, walks the folders checking each file as it is found, then writes the report.</summary>
+/// <summary>
+///     Runs one unindexed-files audit: loads the index paths of every listed table into one set of hashes, walks the folders checking each file as it is found, then writes
+///     the report. A file is unindexed only when no table holds its path.
+/// </summary>
 public static class UnindexedAuditRunner
 {
     /// <summary>Runs the audit.</summary>
@@ -8,17 +11,18 @@ public static class UnindexedAuditRunner
     /// <param name="progress">Receives the live statistics.</param>
     /// <param name="cancellationToken">Stops the run; once the walk has started, whatever was found is reported.</param>
     /// <returns>
-    ///     The report that was written for a completed or stopped audit; a <c>Sql.PathColumnNotFound</c> or <c>Sql.PathColumnUnsupported</c> error when the path column is
-    ///     missing or is neither <c>nvarchar</c> nor <c>varchar</c>; a SQL error when loading the index failed; <see cref="AuditErrors.StoppedBeforeChecking" /> when
-    ///     stopped while the index was loading; or <c>Report.Unwritable</c> when the report could not be written.
+    ///     The report that was written for a completed or stopped audit; a <c>Sql.PathColumnNotFound</c> or <c>Sql.PathColumnUnsupported</c> error when the path column of any
+    ///     table is missing or is neither <c>nvarchar</c> nor <c>varchar</c> (checked for every table before any path is read); a SQL error naming the table when reading its
+    ///     column type or its paths failed, after which the tables that follow are not read; <see cref="AuditErrors.StoppedBeforeChecking" /> when stopped while the index was
+    ///     loading; or <c>Report.Unwritable</c> when the report could not be written.
     /// </returns>
     public static async Task<ErrorOr<UnindexedReport>> RunAsync(AuditRequest request, UnindexedProgress progress, CancellationToken cancellationToken)
     {
-        AppSettings settings   = request.Settings;
-        DateTime    startedUtc = DateTime.UtcNow;
-        IndexTarget target     = IndexTarget.First(settings);
+        AppSettings                settings   = request.Settings;
+        DateTime                   startedUtc = DateTime.UtcNow;
+        IReadOnlyList<IndexTarget> targets    = IndexTarget.All(settings);
 
-        // Each folder is made canonical once, and the same list goes to the index query and to the walk, so both see the same prefixes whatever the user typed
+        // Each folder is made canonical once, and the same list goes to the index queries and to the walk, so both see the same prefixes whatever the user typed
         // (`U:/A/./B`, a trailing separator, other letter case). The report still names each folder as it was entered.
         ScanFolder[] folders =
         [
@@ -35,76 +39,99 @@ public static class UnindexedAuditRunner
             entered.TryAdd(FolderWalker.NormaliseFolder(folder.Path), folder.Path);
         }
 
-        ErrorOr<(string QuotedTable, string QuotedPathColumn)> quoted = QueryBuilder.QuoteTarget(target.Table, target.PathColumn);
+        List<(string QuotedTable, string QuotedPathColumn)> quotedTargets = [];
 
-        if (quoted.IsError)
+        foreach (IndexTarget target in targets)
         {
-            return quoted.Errors;
+            ErrorOr<(string QuotedTable, string QuotedPathColumn)> quoted = QueryBuilder.QuoteTarget(target.Table, target.PathColumn);
+
+            if (quoted.IsError)
+            {
+                return quoted.Errors;
+            }
+
+            quotedTargets.Add(quoted.Value);
         }
+
+        string[] connectionStrings = [.. targets.Select(target => ConnectionStrings.Build(target.Server, target.Database))];
 
         progress.Phase = "Loading the index...";
 
-        IndexPathSet     paths = new();
-        ErrorOr<Success> loaded;
+        PathQuery[]  queries = new PathQuery[targets.Count];
+        IndexPathSet paths   = new();
 
         try
         {
-            string connectionString = ConnectionStrings.Build(target.Server, target.Database);
-
-            // Pre-flight's read, when it made one, so an unreachable server is not waited for twice.
-            ErrorOr<(string TypeName, short MaxLength)?> columnType = request.PathColumnTypes?.FirstOrDefault()
-                                                                      ?? await IndexTableReader.ReadPathColumnTypeAsync(connectionString,
-                                                                                                                        quoted.Value.QuotedTable,
-                                                                                                                        quoted.Value.QuotedPathColumn,
-                                                                                                                        cancellationToken);
-
-            if (columnType.IsError)
+            // Every table's column type is settled and its query built before any path is read, so a bad later table fails the run at once.
+            for (int index = 0; index < targets.Count; index++)
             {
-                return columnType.Errors;
+                IndexTarget target = targets[index];
+
+                // Pre-flight's read, when it made one, so an unreachable server is not waited for twice.
+                ErrorOr<(string TypeName, short MaxLength)?>? preflightRead = request.PathColumnTypes is { } reads && index < reads.Count ? reads[index] : null;
+
+                ErrorOr<(string TypeName, short MaxLength)?> columnType = preflightRead
+                                                                          ?? await IndexTableReader.ReadPathColumnTypeAsync(connectionStrings[index],
+                                                                                                                            quotedTargets[index].QuotedTable,
+                                                                                                                            quotedTargets[index].QuotedPathColumn,
+                                                                                                                            cancellationToken);
+
+                if (columnType.IsError)
+                {
+                    return SqlErrors.WithTable(columnType.FirstError, target);
+                }
+
+                ErrorOr<string?> convertTo = PathColumnType.Check(target.DisplayName, target.PathColumn, columnType.Value);
+
+                if (convertTo.IsError)
+                {
+                    return convertTo.Errors;
+                }
+
+                ErrorOr<PathQuery> built = QueryBuilder.BuildPaths(target.Table,
+                                                                   target.PathColumn,
+                                                                   [.. folders.Select(folder => folder.Path)],
+                                                                   convertTo.Value);
+
+                if (built.IsError)
+                {
+                    return built.Errors;
+                }
+
+                queries[index] = built.Value;
             }
 
-            ErrorOr<string?> convertTo = PathColumnType.Check(target.DisplayName, target.PathColumn, columnType.Value);
-
-            if (convertTo.IsError)
+            for (int index = 0; index < targets.Count; index++)
             {
-                return convertTo.Errors;
+                progress.Phase = targets.Count is 1 ? "Loading the index..." : $"Loading the index (table {index + 1} of {targets.Count})...";
+
+                ErrorOr<Success> loaded = await IndexTableReader.ReadPathsAsync(connectionStrings[index],
+                                                                                queries[index],
+                                                                                path =>
+                                                                                {
+                                                                                    if (paths.Add(path))
+                                                                                    {
+                                                                                        progress.RecordIndexPath();
+                                                                                    }
+                                                                                },
+                                                                                cancellationToken);
+
+                // The first table that fails ends the run; the tables after it are not read.
+                if (loaded.IsError)
+                {
+                    return SqlErrors.WithTable(loaded.FirstError, targets[index]);
+                }
             }
-
-            ErrorOr<PathQuery> built = QueryBuilder.BuildPaths(target.Table,
-                                                               target.PathColumn,
-                                                               [.. folders.Select(folder => folder.Path)],
-                                                               convertTo.Value);
-
-            if (built.IsError)
-            {
-                return built.Errors;
-            }
-
-            loaded = await IndexTableReader.ReadPathsAsync(connectionString, built.Value,
-                                                          path =>
-                                                          {
-                                                              if (paths.Add(path))
-                                                              {
-                                                                  progress.RecordIndexPath();
-                                                              }
-                                                          },
-                                                          cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             return AuditErrors.StoppedBeforeChecking;
         }
 
-        if (loaded.IsError)
-        {
-            return loaded.Errors;
-        }
-
         if (cancellationToken.IsCancellationRequested)
         {
             return AuditErrors.StoppedBeforeChecking;
         }
-
         progress.Phase = "Checking files...";
 
         progress.StartScan();

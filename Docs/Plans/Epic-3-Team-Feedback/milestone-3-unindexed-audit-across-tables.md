@@ -98,9 +98,9 @@ milestone's verification ends.
 - Produces: `SqlErrors.WithTable(Error error, IndexTarget target)` returning an `Error` with the same code and the description `<description>\n\nTable: <display name>`; it
   replaces `AuditRunner`'s private `WithTable`.
 
-- [ ] **Step 1: Create the ledger** with the headings Rulings, Verification, Plan defects, Outstanding and Incidents, and register it in the `.slnx` after the milestone 2 ledger.
-- [ ] **Step 2: Move `WithTable`** from `AuditRunner` to `SqlErrors`, public, and point `AuditRunner` at it. Its behaviour does not change.
-- [ ] **Step 3: Load every table in `UnindexedAuditRunner.RunAsync`.** The folder canonicalisation before it, and everything from the `Checking files...` phase on, stay as they
+- [x] **Step 1: Create the ledger** with the headings Rulings, Verification, Plan defects, Outstanding and Incidents, and register it in the `.slnx` after the milestone 2 ledger.
+- [x] **Step 2: Move `WithTable`** from `AuditRunner` to `SqlErrors`, public, and point `AuditRunner` at it. Its behaviour does not change.
+- [x] **Step 3: Load every table in `UnindexedAuditRunner.RunAsync`.** The folder canonicalisation before it, and everything from the `Checking files...` phase on, stay as they
   are.
   1. `IReadOnlyList<IndexTarget> targets = IndexTarget.All(settings)`; quote each and return the first error.
   2. Phase `Loading the index...`. For each table in order: its type (`request.PathColumnTypes` element when the list has one and it is not null, else `ReadPathColumnTypeAsync`; an
@@ -111,9 +111,9 @@ milestone's verification ends.
   4. A cancellation anywhere in 2 or 3 returns `AuditErrors.StoppedBeforeChecking`, as today.
 
   Update the method's and the type's XML docs.
-- [ ] **Step 4: Look up every table in pre-flight.** In `PreflightChecker.RunAsync` both directions pass `IndexTarget.All(settings)` to `ConfirmVarcharAsync`; correct the comment
+- [x] **Step 4: Look up every table in pre-flight.** In `PreflightChecker.RunAsync` both directions pass `IndexTarget.All(settings)` to `ConfirmVarcharAsync`; correct the comment
   above it.
-- [ ] **Step 5: Build clean and commit.** `feat(✨): check files on disk against every listed table`
+- [x] **Step 5: Build clean and commit.** `feat(✨): check files on disk against every listed table`
 - [ ] **Step 6: Verify the run** (controller). Start on Unindexed Files: the varchar warning is today's one-column text (IndexB's `FullPath`); *Continue* gives the expected totals
   above. Press Start on Missing Files: no varchar warning, because the tabs share the remembered answers.
 - [ ] **Step 7: Verify the failures** (controller), deleting the report first each time and confirming it is not recreated. Add `dbo.IndexD` (`FilePath`): the error names

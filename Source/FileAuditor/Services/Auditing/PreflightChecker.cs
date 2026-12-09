@@ -131,8 +131,8 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
             }
         }
 
-        // Last, so a Start that would fail for another reason never reaches the database. The Unindexed run reads only its first table, so only that one is looked up for it.
-        IReadOnlyList<IndexTarget> targets = direction is AuditDirections.Missing ? IndexTarget.All(settings) : [IndexTarget.First(settings)];
+        // Last, so a Start that would fail for another reason never reaches the database. Both directions read every listed table, so every table is looked up.
+        IReadOnlyList<IndexTarget> targets = IndexTarget.All(settings);
 
         (bool proceed, ErrorOr<(string TypeName, short MaxLength)?>?[] reads) = await ConfirmVarcharAsync(targets);
 

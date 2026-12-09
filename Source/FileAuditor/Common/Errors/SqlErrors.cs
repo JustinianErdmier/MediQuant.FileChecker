@@ -31,4 +31,10 @@ public static class SqlErrors
     /// <returns>A validation error with code <c>Sql.PathColumnNotFound</c>.</returns>
     public static Error PathColumnNotFound(string column, string table)
         => Error.Validation(PathColumnNotFoundCode, $"The path column '{column}' was not found in '{table}'.");
+
+    /// <summary>Adds the table to an error, so a run over several tables says which one failed.</summary>
+    /// <param name="error">The error; its code is kept.</param>
+    /// <param name="target">The table that failed.</param>
+    /// <returns>A failure with the same code and the message followed by a blank line and the table's full name.</returns>
+    public static Error WithTable(Error error, IndexTarget target) => Error.Failure(error.Code, $"{error.Description}\n\nTable: {target.DisplayName}");
 }
