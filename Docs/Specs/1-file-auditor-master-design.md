@@ -633,22 +633,20 @@ checked. Each counter moves the moment its row is read, which is what makes ever
 **The de-duplication key (`PathKeySet`).** The path with trailing spaces (U+0020 only) removed and upper-cased in the invariant culture (`ToUpperInvariant`), plus, with an ID
 column, the ID as read. The table's position in the run, the path's length and an ID flag are hashed ahead of the text, so the key is unambiguous (`("a", "bc")` and `("ab", "c")`
 differ). The table is part of the key: the same path in two tables is *Distinct* once in each, and a row is a *Duplicate* only of an earlier row of its own table. The text is
-hashed to
-128 bits with MD5 (speed and even spread, not security; a collision is negligible at 128 bits) and only the hash is kept, about 48 MB per million keys. Case is ignored because
-Windows paths are case-insensitive, and so was 2.0.0's `DISTINCT` under the usual case-insensitive collations; trailing spaces are ignored because SQL Server's comparison ignores
-them and Windows strips them from a path. Nothing else is trimmed: a path with a leading space, or a trailing tab or other white space, is its own key and is checked (the checker
-reports it, for example as *Invalid characters in path*), so no row with a problem can hide behind a clean duplicate. Unlike a collation, the invariant upper-casing does not treat
-`ß` as `ss`, so `Straße` and `Strasse` are two paths. `IndexPathSet` (§6.5.2) trims both ends, so it is not reused. With an ID column the unit is the path and ID pair, so the ID
-column is expected to be **unique to its path** (one ID per file); the app does not check that, and an ID that varies across the rows of one path makes that path *Distinct* once
-per ID.
+hashed to 128 bits with MD5 (speed and even spread, not security; a collision is negligible at 128 bits) and only the hash is kept, about 48 MB per million keys. Case is ignored
+because Windows paths are case-insensitive, and so was 2.0.0's `DISTINCT` under the usual case-insensitive collations; trailing spaces are ignored because SQL Server's comparison
+ignores them and Windows strips them from a path. Nothing else is trimmed: a path with a leading space, or a trailing tab or other white space, is its own key and is checked (the
+checker reports it, for example as *Invalid characters in path*), so no row with a problem can hide behind a clean duplicate. Unlike a collation, the invariant upper-casing does
+not treat `ß` as `ss`, so `Straße` and `Strasse` are two paths. `IndexPathSet` (§6.5.2) trims both ends, so it is not reused. With an ID column the unit is the path and ID pair, so
+the ID column is expected to be **unique to its path** (one ID per file); the app does not check that, and an ID that varies across the rows of one path makes that path *Distinct*
+once per ID.
 
 **The path column must be `nvarchar` or `varchar`.** Before counting (for the Missing Files audit, the type of every table before any table is counted; for the unindexed audit,
-before loading the index) the app reads the path column's type with
-`sp_describe_first_result_set` on a `SELECT` of the column alone, `SELECT TOP (0) [fa_t].<column> FROM <table> AS [fa_t];`, built from the same bracket-quoted names the audits use
-(so a schema, spaces or `]` in a name are found). The type is therefore read as the audits see it: permissions, synonyms (also to a table in another database) and views behave as
-they do for the audits' own statements. It is the column's *system* type (`system_type_name`; the user type name only for a user-defined CLR type, which is refused with its name)
-that must be `nvarchar` or `varchar`, of any length including `max`; so an alias type built on either passes, and a view whose column is either passes. What the audits then work
-on:
+before loading the index) the app reads the path column's type with `sp_describe_first_result_set` on a `SELECT` of the column alone, `SELECT TOP (0) [fa_t].<column> FROM <table>
+AS [fa_t];`, built from the same bracket-quoted names the audits use (so a schema, spaces or `]` in a name are found). The type is therefore read as the audits see it: permissions,
+synonyms (also to a table in another database) and views behave as they do for the audits' own statements. It is the column's *system* type (`system_type_name`; the user type name
+only for a user-defined CLR type, which is refused with its name) that must be `nvarchar` or `varchar`, of any length including `max`; so an alias type built on either passes, and
+a view whose column is either passes. What the audits then work on:
 
 | Path column (system type)                                    | The Missing Files audit | The Unindexed Files audit                                         |
 |--------------------------------------------------------------|-------------------------|-------------------------------------------------------------------|
@@ -757,9 +755,9 @@ This section describes the missing-files audit; §6.5.4 gives the unindexed audi
   `nvarchar` nor `varchar`, or not found, which the run refuses, §6.2) shows its error dialogue, now with the error sound and the flash. A run the user **stops**, before or after
   checking began, shows nothing new, since they are at the window; that includes *Stop it and exit?* answered Yes (any stop request skips the finished dialogue). Pre-flight errors,
   found before the run starts, get neither the sound nor the flash.
-- **Closing the window mid-run**: a prompt, *"An audit is in progress. Stop it and exit?"*, with **Yes** and **No**. Yes stops the run, writes the report as
-  `Stopped by user`, then exits; No carries on. File → Exit and Alt+F4 behave the same. If Yes is chosen before the count query returns, no report is written (as for
-  Stop) and the application simply exits.
+- **Closing the window mid-run**: a prompt, *"An audit is in progress. Stop it and exit?"*, with **Yes** and **No**. Yes stops the run, writes the report as `Stopped by user`, then
+  exits; No carries on. File → Exit and Alt+F4 behave the same. If Yes is chosen before the counts have all returned, no report is written (as for Stop) and the application simply
+  exits.
 - **Closing the window, in general**: every close, including one caused by the operating system logging off or shutting down, runs the save rule (§8.2) before the window
   goes. During a run the stop-and-exit prompt above comes first, and the save rule runs only if the answer is Yes. *Cancel* on any of the save rule's prompts keeps the
   window open.
@@ -979,11 +977,11 @@ Rules:
 - `ID column:` reads `(none)` for a table that has none. `Empty files:` reads `Reported as missing` or `Not reported`. The Project folder / stage lines are omitted when a custom
   location is used.
 - Missing groups appear in the order *Empty*, *Does not exist*; Unverified groups in the order of the table in §6.3, *Other errors* last.
-- The Summary lines come in this order: `Total files:`, `Distinct:`, `Duplicates:`, `Found:`, `Missing:`, `Unverified:`, `Skipped:`, then `Not checked:` for a *Stopped by user* or
-  *Failed* result only. `Distinct:`, `Duplicates:` and `Skipped:` are always present (`0` when none). `Total files:` is T, the rows of every table; `Unverified:` is `U`, or `U (E)`
-  when E is above zero (§5.4). Skipped rows are counted, never listed. `Not checked:` is T − (Found + Missing + U + Duplicates + E + Skipped), never below zero, so Found + Missing
-  + U + Duplicates + E + Skipped + Not checked = T (§6.2); the line is omitted for a completed run, where Found + Missing + U = Distinct and Distinct + Duplicates + E + Skipped =
-  T.
+- The Summary lines come in this order: `Total files:`, `Distinct:`, `Duplicates:`, `Found:`, `Missing:`, `Unverified:`, `Skipped:`, then `Not checked:` for a *Stopped by user*
+  or *Failed* result only. `Distinct:`, `Duplicates:` and `Skipped:` are always present (`0` when none). `Total files:` is T, the rows of every table; `Unverified:` is `U`, or
+  `U (E)` when E is above zero (§5.4). Skipped rows are counted, never listed. `Not checked:` is T − (Found + Missing + U + Duplicates + E + Skipped), never below zero, so
+  Found + Missing + U + Duplicates + E + Skipped + Not checked = T (§6.2); the line is omitted for a completed run, where Found + Missing + U = Distinct and Distinct +
+  Duplicates + E + Skipped = T.
 - A table's *Missing Files* heading counts that table's missing files, and its *Unverified Files* heading counts that table's U + E, since the section lists both the checked
   outcomes and the empty-path rows. There are no blank lines other than the one between groups and sections.
 - A *Stopped* or *Failed* report lists every table: a table never reached reads *No missing files.* and *No unverified files.*, which, as in 2.0.0, means "none found in what was
@@ -1463,17 +1461,17 @@ and *Remaining* would restart for each table, which would probe dead shares agai
 tables on different servers, and it interleaves the rows and complicates Stop and the counts); the statistics on screen stay the run's totals, so the window does not change (§5.4);
 the report's header names every table in a `Tables:` block, one entry per table with its path and ID columns beneath (§7); the Missing Files and Unverified Files sections repeat
 for each table, in list order, with the table named in the heading after the count and a middle dot, and the heading not wrapped in square brackets, which mark the groups inside a
-section; every table gets both sections, even with no problems, by the rule that either top-level group is included (§7); the table's name written `<server>/<database>.<table>`,
-after the user's example `server/database.schema.table`; and a path listed in two tables counted, checked and reported under each, which the user agreed to when the design was
-played back (§6.2).
+section; every table gets both sections, even with no problems, by the rule that either top-level group is included (§7).
 
 Decided by Claude, for the user to check: the type of every table is read, in list order, and then the rows of every table are counted, before any row is read, so a bad third table
 fails in seconds rather than after two tables were checked (§6.2); the status reads `Checking files (table <i> of <n>)...` with several tables (§5.5); the checker's root and
 unreachable-directory caches are shared by every table, so a missing drive or a dead share is probed once for the run (§6.2); the de-duplication key gains the table's position in
 the run (§6.2); a failure on any table ends the run, and a stopped or failed run writes a report that lists every table, a table never reached reading *No missing files.* and *No
-unverified files.* (§6.4, §7); the table's name is written as typed, with no added brackets and no default schema looked up, and the same report form is used with one table, so its
+unverified files.* (§6.4, §7); the same report form is used with one table, so its
 shape does not depend on the project (§7); the varchar warning's lookups run for every unanswered table at once under the one 30-second limit, so several tables on an unreachable
-server cost one wait, and one warning lists the several columns, each remembered by its own key (§6.1); and the errors of §6.2 name the table.
+server cost one wait, and one warning lists the several columns, each remembered by its own key (§6.1); a path listed in two tables is counted, checked and reported under each,
+which the user agreed to when the design was played back (§6.2); the user gave the example `server/database.schema.table` for the table's name, and Claude chose to write the table
+as typed, with no added brackets and no default schema looked up (§7); and the errors of §6.2 name the table.
 
 Decided while building (the milestone's ledger, [`milestone-2-ledger.md`](../Ledgers/Epic-3-Team-Feedback/milestone-2-ledger.md), records each with what it costs if wrong): the
 Unindexed audit's two path column errors take the table's display name too; the Unindexed audit, which still audits its first table, has pre-flight look up only that table and
