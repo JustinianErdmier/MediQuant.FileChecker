@@ -127,6 +127,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private AuditDirections? SelectedDirection
         => SelectedTabIndex switch
         {
+            -1    => null,
             0     => null,
             1     => AuditDirections.Missing,
             2     => AuditDirections.Unindexed,
@@ -747,6 +748,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Returns every group to its defaults, as if the application had just been launched.</summary>
     private void ResetProject()
     {
+        SelectedTabIndex = 0;
+
         LoadAll(AppSettings.Default);
 
         _projectSettingsService.Reset();
