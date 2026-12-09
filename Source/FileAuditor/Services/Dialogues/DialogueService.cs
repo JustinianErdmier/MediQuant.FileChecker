@@ -86,6 +86,49 @@ public sealed class DialogueService(Func<Window?> ownerProvider)
         return window.Result;
     }
 
+    /// <summary>Shows the Add Database or Edit Database dialogue.</summary>
+    /// <param name="title">The window title.</param>
+    /// <param name="current">The database being edited, or <see langword="null" /> when one is being added.</param>
+    /// <param name="others">The other databases of the list, excluding the one being edited.</param>
+    /// <returns>The accepted, trimmed server and database, or <see langword="null" /> when the dialogue was cancelled.</returns>
+    public async Task<(string Server, string Database)?> EditDatabaseAsync(string title, DatabaseSettings? current, IReadOnlyList<DatabaseSettings> others)
+    {
+        Window? owner = ownerProvider();
+
+        if (owner is null)
+        {
+            return null;
+        }
+
+        DatabaseDialogueWindow window = new(new DatabaseDialogueViewModel(title, current, others));
+
+        await window.ShowDialog(owner);
+
+        return window.Result;
+    }
+
+    /// <summary>Shows the Add Table or Edit Table dialogue.</summary>
+    /// <param name="title">The window title.</param>
+    /// <param name="databaseName">The name of the database the table belongs to.</param>
+    /// <param name="current">The table being edited, or <see langword="null" /> when one is being added.</param>
+    /// <param name="others">The other tables of the database, excluding the one being edited.</param>
+    /// <returns>The accepted table, or <see langword="null" /> when the dialogue was cancelled.</returns>
+    public async Task<TableSettings?> EditTableAsync(string title, string databaseName, TableSettings? current, IReadOnlyList<TableSettings> others)
+    {
+        Window? owner = ownerProvider();
+
+        if (owner is null)
+        {
+            return null;
+        }
+
+        TableDialogueWindow window = new(new TableDialogueViewModel(title, databaseName, current, others));
+
+        await window.ShowDialog(owner);
+
+        return window.Result;
+    }
+
     /// <summary>Shows the Open Project file picker.</summary>
     /// <param name="startFolder">The folder to start in; ignored when it does not exist.</param>
     /// <returns>

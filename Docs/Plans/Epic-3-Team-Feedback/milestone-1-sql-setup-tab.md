@@ -148,7 +148,7 @@ can be verified before the new tab exists.
     `DialogueService.EditTableAsync(string title, string databaseName, TableSettings? current, IReadOnlyList<TableSettings> others) → Task<TableSettings?>`; `null` means
     cancelled. `others` excludes the row being edited.
 
-- [ ] **Step 1: Write the two view models.** `Validate` trims every value and checks, in order, returning the first failure:
+- [x] **Step 1: Write the two view models.** `Validate` trims every value and checks, in order, returning the first failure:
   - Database: `Server` then `Database` non-empty (`Required`); then no entry in `others` with the same server and database, compared trimmed and `OrdinalIgnoreCase`
     (`DuplicateDatabase`).
   - Table: `Table` then `PathColumn` non-empty (`Required`); then `QueryBuilder.Build(table, pathColumn, idColumn)` — on error, return its error with `"Field"` set to the field it
@@ -156,7 +156,7 @@ can be verified before the new tab exists.
     this one (`DuplicateTable`). The duplicate key is the `ParseMultipart(table, 2)` parts joined with `.` and lower-cased with `ToLowerInvariant`, so `[dbo].[X]` and `dbo.x`
     match.
 
-- [ ] **Step 2: Write the two windows**, each a `ClassicWindow` like `FileTypesDialogueWindow`: `CanResize="False"`, `ShowInTaskbar="False"`, `WindowStartupLocation="CenterOwner"`,
+- [x] **Step 2: Write the two windows**, each a `ClassicWindow` like `FileTypesDialogueWindow`: `CanResize="False"`, `ShowInTaskbar="False"`, `WindowStartupLocation="CenterOwner"`,
   the app icon, `HideMaximiseButton` on open, title bound to `Title`. Layout as the spec's §3.3 sketch: a label column (92 px, as the removed groups) and text boxes; the Table
   dialogue wraps its three rows in a `ct:GroupBox` headed `{Binding DatabaseName}` and shows the muted `(Optional)` note beside *ID column* (`Foreground="#404040"`, as the removed
   group). *OK* (`IsDefault`) and *Cancel* (`IsCancel`), 75 × 23, bottom right, no access keys. Labels carry access keys: Database dialogue `_Server:` and `_Database:`; Table
@@ -164,11 +164,11 @@ can be verified before the new tab exists.
   *OK*'s handler (`async void`, `try` / `catch`) calls `Validate`; on error shows the message in a `MessageDialogueWindow` (error icon, *OK*) owned by the dialogue, then focuses
   and selects the field named by the error's `"Field"` metadata; on success sets `Result` and closes. *Cancel*, Esc and the close box close with `Result` `null`.
 
-- [ ] **Step 3: Add the two `DialogueService` methods** as `EditFileTypesAsync` does (owner from `ownerProvider`, `null` without one).
+- [x] **Step 3: Add the two `DialogueService` methods** as `EditFileTypesAsync` does (owner from `ownerProvider`, `null` without one).
 
-- [ ] **Step 4: Verify.** Build, 0 errors, no new warnings. The dialogues are driven in Task 3.
+- [x] **Step 4: Verify.** Build, 0 errors, no new warnings. The dialogues are driven in Task 3.
 
-- [ ] **Step 5: Commit** `feat(✨): add the Database and Table dialogues`.
+- [x] **Step 5: Commit** `feat(✨): add the Database and Table dialogues`.
 
 ### Task 3: The SQL Setup tab, and the old groups removed
 
