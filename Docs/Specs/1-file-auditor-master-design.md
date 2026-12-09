@@ -119,8 +119,9 @@ its values are shared (§5.3). The window opens on SQL Setup, so a new or closed
 **Win9x conventions.** Every window looks and behaves like a native Windows 95/98 utility:
 
 - **Group boxes** organise related inputs; labels sit to the left of their inputs and end with a colon.
-- **Access keys** on every label, input, button and menu item (`_` prefix in XAML), unique within a window. The exceptions are *OK* and *Cancel* in dialogues, and a few controls on
-  the Unindexed Files tab for which no letter is free (§11).
+- **Access keys** on every label, input, button and menu item (`_` prefix in XAML), unique within their scope: the menu bar, the Project Settings group and the selected tab
+  together, with each menu and each dialogue a scope of its own (§11). The exceptions are *OK* and *Cancel* in dialogues, and a few controls on the Unindexed Files tab for which no
+  letter is free (§11).
 - **Command buttons** are 75 × 23 minimum, laid out horizontally; the action comes first, the escape after it (*Start* then *Stop*, *OK* then *Cancel*, *Overwrite*
   then *Cancel*).
 - **Ellipsis (`...`)** only on a command that needs more input before it completes (e.g. *Browse...*). A command that acts immediately — including opening a file in
@@ -282,14 +283,14 @@ mock-up is [`sql-setup-tab.html`](../UserInterfaceDesign/Mockups/sql-setup-tab.h
 - **Access keys** (the full map is in §11): the two lists take theirs on the header label of their first column, *_Server* (`S`) for the Databases list and *_Table* (`T`) for the
   Tables list, and the buttons carry keys too: Databases *Add...* `D` (*A_dd...*), *Edit...* `I` (*Ed_it...*) and *Remove* `R`; Tables *Add...* `A`, *Edit...* `E` and *Remove* `M`
   (*Re_move*). A list is `Focusable` but not a tab stop (`IsTabStop` is false), so an access key can focus it; the list then hands the focus on to its selected row, or to its first
-  row when none is selected, and a list with no row keeps it. Only the group headers carry no key.
+  row when none is selected, and a list with no row keeps it. The group headers and the column-header texts *Database*, *Path column* and *ID column* carry no key.
 - **Server** and **Database** (each database): required. The connection string is always built as `Data Source=<Server>; Initial Catalog=<Database>; Integrated Security=True;
   TrustServerCertificate=True` (via `SqlConnectionStringBuilder`). There are no user/password fields anywhere, neither in the UI nor in settings.
 - **Table** (each table): required. Accepts `table` or `schema.table`.
 - **Path column** (each table): required. The column must be `nvarchar` or `varchar` (§6.2; a `varchar` column is read as it is, and converted only inside the Unindexed audit's
   folder filter, §6.5.2); on Start any other type is refused for both directions.
 - **ID column** (each table): optional, with a muted *(Optional)* note beside it in the Table dialogue and a blank cell in the list when there is none. It is read by both
-  directions' tables, but only the missing-files direction uses it: an unindexed file has no row, so no ID. On the Unindexed Files tab it stays saved with the project.
+  directions' tables, but only the missing-files direction uses it: an unindexed file has no row, so no ID.
 
 ### 5.1a The Database and Table dialogues
 
@@ -529,8 +530,8 @@ as 2.0.0 ran against its one table, and their reports are unchanged. The other e
    two tabs' custom file names must also differ (ignoring case), since both reports are written to that one location and would overwrite each other. For the Unindexed direction the
    checks of §6.5.1 run after the identifier, Project folder and file-name checks above and before the rest of this step. The database list is checked before anything else in this
    step, and the first problem found is shown, in this order:
-    - no database is listed: the error the check gives for an empty table name, `'' is not a valid table or column name.` Start is disabled while no table is listed, so a Start
-      that bypasses the button is the only way here; milestones 2 and 3 may reword it;
+    - no database is listed: `Add a database and a table on the SQL Setup tab.` Start is disabled while no table is listed, so a Start that bypasses the button is the only way
+      here; milestones 2 and 3 may reword it;
     - a database that has no tables: `The database '<server>/<database>' has no tables. Add a table to it or remove it.`, naming the first such database in list order;
     - a database whose server or database name is empty (only a hand-edited project file can hold one, since the dialogue refuses it): `A database in the list has no server or no
       database name: '<server>/<database>'.`;

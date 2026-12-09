@@ -84,22 +84,22 @@ can be verified before the new tab exists.
     `public string DisplayName => $"{Server}/{Database}.{Table}";` and `public static IndexTarget First(AppSettings settings)`: the first table of the first database that has
     a table, or an `IndexTarget` of five empty strings when none has.
 
-- [ ] **Step 1: Create the ledger** at `Docs/Ledgers/Epic-3-Team-Feedback/milestone-1-ledger.md` (title, `**Date:** 2026-12-09`, headings *Rulings*, *Plan defects*,
+- [x] **Step 1: Create the ledger** at `Docs/Ledgers/Epic-3-Team-Feedback/milestone-1-ledger.md` (title, `**Date:** 2026-12-09`, headings *Rulings*, *Plan defects*,
   *Outstanding*, *Incidents*), and register it in the `.slnx` in a new `/Docs/Ledgers/Epic-3-Team-Feedback/` folder after the Epic 2 ledgers. Do the same for this plan file in a
   new `/Docs/Plans/Epic-3-Team-Feedback/` folder after the Epic 2 plans, if it is not already registered.
 
-- [ ] **Step 2: Add the model types and `AppSettings.Databases`** as in *Interfaces*, removing the five flat members from `AppSettings`.
+- [x] **Step 2: Add the model types and `AppSettings.Databases`** as in *Interfaces*, removing the five flat members from `AppSettings`.
 
-- [ ] **Step 3: Add `IndexTarget` and route every audit-side read through it.** In `AuditRunner`, `UnindexedAuditRunner`, `PreflightChecker` (including the varchar key, built from
+- [x] **Step 3: Add `IndexTarget` and route every audit-side read through it.** In `AuditRunner`, `UnindexedAuditRunner`, `PreflightChecker` (including the varchar key, built from
   the target's server, database, table and path column exactly as today), `ReportBuilder` and `ReportFormat.AddConnectionLines`, replace each `settings.Server`, `.Database`,
   `.Table`, `.PathColumn` and `.IdColumn` with the matching member of one `IndexTarget target = IndexTarget.First(settings);` taken once per method. `ReportBuilder.HasIdColumn`
   takes the target. No other behaviour changes; the reports are byte-for-byte as today for a one-table project.
 
-- [ ] **Step 4: Make the old groups read and write the first table.** `DatabaseViewModel.Load` / `ApplyTo` and `FileIndexTableViewModel.Load` / `ApplyTo` go through
+- [x] **Step 4: Make the old groups read and write the first table.** `DatabaseViewModel.Load` / `ApplyTo` and `FileIndexTableViewModel.Load` / `ApplyTo` go through
   `IndexTarget.First(settings)` to load, and to apply they write `settings.Databases` as one database holding one table built from both groups' values (each group sets its own
   fields on that single entry, creating it when absent). Both view models are deleted in Task 3; keep this change minimal.
 
-- [ ] **Step 5: Read and write the new file shape** in `SettingsStore` and `SettingsJsonContext`:
+- [x] **Step 5: Read and write the new file shape** in `SettingsStore` and `SettingsJsonContext`:
   - `SettingsJsonContext`: add `DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull` to `JsonSourceGenerationOptions`, so the legacy keys (left `null` by `ToFile`) and an
     empty `IdColumn` are not written.
   - `ToFile`: writes `Databases` (each table's `IdColumn` as `null` when empty) and leaves the five legacy keys `null`.
@@ -111,7 +111,7 @@ can be verified before the new tab exists.
     as written otherwise (pre-flight reports a half-filled entry).
   - `LooksLikeProject` needs no change: it reads the property names from the context, which now include `Databases`.
 
-- [ ] **Step 6: Verify.** Build. Run the app; fill the old Database and File Index Table groups and the report location; Start until the save rule writes
+- [x] **Step 6: Verify.** Build. Run the app; fill the old Database and File Index Table groups and the report location; Start until the save rule writes
   `FileAuditorSettings.json` (Cancel the run's later dialogue if one appears, or point at an unreachable server; only the file matters). Check the file has a `Databases` array
   with one database and one table, no top-level `Server` / `Database` / `Table` / `PathColumn` / `IdColumn`, and no `IdColumn` when the ID column was blank. Then, with files
   you write in a scratch folder (outside the repository):
@@ -122,7 +122,7 @@ can be verified before the new tab exists.
   - `{"Databases": []}` opens (it is a project file).
   Close the app. Record in the ledger any behaviour you could not exercise.
 
-- [ ] **Step 7: Commit** `feat(✨): store a project's databases and tables as a list` with the files above.
+- [x] **Step 7: Commit** `feat(✨): store a project's databases and tables as a list` with the files above.
 
 ### Task 2: The Database and Table dialogues
 
@@ -217,7 +217,7 @@ can be verified before the new tab exists.
 
 - [x] **Step 4: Build.** 0 errors, no new warnings.
 
-- [ ] **Step 5: Drive the tab.** Run the app. It opens on *SQL Setup* with `No databases.` and `Enter the required details`. Then:
+- [x] **Step 5: Drive the tab.** Run the app. It opens on *SQL Setup* with `No databases.` and `Enter the required details`. Then:
   - add two databases and two tables under the first, one with an ID column and one without; check each list, the header, the summary, the blank ID cell, the tooltips;
   - each dialogue: OK with an empty required field shows its error and focuses that field; a malformed table name (`a.b.c`) is refused; a duplicate database
     (`KDCSQL15`/`db` against `kdcsql15`/`DB`) is refused; a duplicate table differing only in case or brackets is refused, and the same table under the other database is accepted;
@@ -226,7 +226,7 @@ can be verified before the new tab exists.
     removes it and the Tables list empties, its header reads `Tables` and its buttons disable (Review Focus 3);
   - save the project (Start's save rule, or *Close project* and *Yes*), reopen it: both databases and their tables come back in order, the first database selected.
 
-- [ ] **Step 6: Drive the commands.** With SQL Setup selected and idle, F5 and Ctrl+R do nothing and *Start* / *View Report* in the File menu are disabled; the status reads `Ready`
+- [x] **Step 6: Drive the commands.** With SQL Setup selected and idle, F5 and Ctrl+R do nothing and *Start* / *View Report* in the File menu are disabled; the status reads `Ready`
   with a table listed. On the Missing Files tab, Start runs against the first table of the first database (point it at any SQL Server you can reach, or confirm the error dialogue
   names that first table's server). If a run can be started, switch to SQL Setup during it: the status bar shows the run and Esc stops it (Review Focus 5); otherwise record in the
   ledger that this could not be exercised. Close the app.
