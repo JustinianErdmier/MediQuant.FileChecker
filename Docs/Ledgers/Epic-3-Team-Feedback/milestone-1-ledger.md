@@ -42,10 +42,10 @@ Ledger for [`Docs/Plans/Epic-3-Team-Feedback/milestone-1-sql-setup-tab.md`](../.
   about 210 pixels above the tab bottom, so it fits without scrolling. Cost if wrong: a few pixels of clipping or dead space; the controller's screenshots of the three tabs confirm
   it, and it is one number in two places.
 - **Task 5 — the access keys were checked and no letter clashes.** The map is in SDD §11. Rule used: a letter must be unique among the controls on screen together (the menu bar,
-  the Project Settings group and the selected tab); each dialogue is its own scope, and a menu's items answer only while it is open, so the *File* items repeat the T, O and V of
-  the buttons, as on `main`. No change was needed. Left as the controller ruled in Task 3: the two *Remove* buttons and the Tables *Add...* and *Edit...* carry none, although on
-  the SQL Setup tab `R`, `E`, `M`, `O` and `V` are free (the Report group is not shown there). Cost if wrong: a keyboard user needs Tab for those four buttons; giving them keys is
-  a letter assignment and an SDD §11 edit.
+  the Project Settings group and the selected tab); each dialogue is its own scope, and a menu's items answer only while it is open, so the *File* items repeat the A, O and V of
+  the buttons, as on `main`. No change was needed. The two *Remove* buttons and the Tables *Add...* and *Edit...* carry none because every letter of their labels (R, E, M, O, V, A,
+  D, I, T) is already taken in the window, which is what the spec asks for (none where no letter is free); they are listed as exceptions in SDD §5. Cost if wrong: a keyboard user
+  needs Tab for those four buttons.
 - **Task 5 — the SDD sections.** §5.1 and §5.2 became the *SQL Setup tab* section (§5.1) with the Database and Table dialogues in a new §5.1a; the Path column and ID column rules
   are kept, now per table; §5.2a, §5.2b and the others keep their numbers. The two layout diagrams were redrawn without the top row and with the SQL Setup tab first. The mock-up
   paragraph names `sql-setup-tab.html` and says the three older mock-ups also predate this milestone. The Epic 3 decisions were added to §10, the user's and Claude's marked apart.
@@ -57,8 +57,7 @@ Ledger for [`Docs/Plans/Epic-3-Team-Feedback/milestone-1-sql-setup-tab.md`](../.
 
 - **Task 5, Steps 1 and 2** ask for the app to be run and driven (screenshots, Alt+letter), which computer use does not allow from a subagent; the controller measured the height
   instead and the keys were checked from the XAML. The plan did not say who drives the app in a delegated run.
-- **SDD §11 was stale before this milestone**: it recorded *Start* as `A`, but the buttons and menu items have long been `St_art` (`T`) and `St_op` (`O`). The new
-  letter map replaces that text.
+- **A wrong finding, withdrawn.** The first pass said SDD §11 was stale about *Start* being `A`; it was not (`St_art` is `A`), and the letter map has it back as `A`.
 
 ## Outstanding
 
