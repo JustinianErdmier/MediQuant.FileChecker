@@ -6,14 +6,18 @@ public static class ResultsTableWriter
     /// <summary>How many rows go to SQL Server in one bulk copy.</summary>
     private const int BatchSize = 10_000;
 
-    /// <summary>How long the creation command and each batch may take, in seconds.</summary>
+    /// <summary>How long the preparation command and each batch may take, in seconds.</summary>
     private const int TimeoutSeconds = 120;
 
-    /// <summary>The columns of the results table that the rows fill; the row number is left to SQL Server.</summary>
+    /// <summary>The columns of the results table that the rows fill, in the order of a row's values; the row number is left to SQL Server.</summary>
     private static readonly string[] ColumnNames = ["AuditedUtc", "AuditDirection", "AuditStage", "SourceTable", "FileId", "FilePath", "Outcome"];
 
-    /// <summary>Creates the schema when it is missing, then the table when it is missing; an existing table is never altered.</summary>
-    private const string CreateSql = """
+    /// <summary>
+    ///     Creates the schema when it is missing, then the table when it is missing (an existing table is never altered), then takes an exclusive lock on the table until the
+    ///     transaction ends. The lock is taken here because a command's cancellation interrupts a wait for it at once, whereas <see cref="SqlBulkCopy" /> only checks the token
+    ///     between rows, so a Stop would otherwise not be noticed while the copy waits on another session's lock.
+    /// </summary>
+    private const string PrepareSql = """
                                      IF SCHEMA_ID(N'_DMS_') IS NULL EXEC (N'CREATE SCHEMA [_DMS_];');
                                      IF OBJECT_ID(N'[_DMS_].[FileAuditResults]', N'U') IS NULL
                                      CREATE TABLE [_DMS_].[FileAuditResults]
@@ -27,6 +31,7 @@ public static class ResultsTableWriter
                                          [FilePath]       nvarchar(max)          NULL,
                                          [Outcome]        nvarchar(100)          NOT NULL
                                      );
+                                     SELECT TOP (1) 1 FROM [_DMS_].[FileAuditResults] WITH (TABLOCKX, HOLDLOCK);
                                      """;
 
     /// <summary>Writes one database's rows in one transaction, so the database gets all of them or none.</summary>
@@ -46,7 +51,7 @@ public static class ResultsTableWriter
             // Disposed without a commit, the transaction rolls back.
             await using SqlTransaction transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
 
-            await using SqlCommand command = new(CreateSql, connection, transaction)
+            await using SqlCommand command = new(PrepareSql, connection, transaction)
             {
                 CommandTimeout = TimeoutSeconds
             };
@@ -75,6 +80,9 @@ public static class ResultsTableWriter
                 await bulkCopy.WriteToServerAsync(batch, cancellationToken);
             }
 
+            // A Stop during the last batch rolls back rather than commits.
+            cancellationToken.ThrowIfCancellationRequested();
+
             // Not cancellable, so a Stop cannot leave the commit half asked for.
             await transaction.CommitAsync(CancellationToken.None);
 
@@ -100,13 +108,10 @@ public static class ResultsTableWriter
     {
         DataTable table = new();
 
-        table.Columns.Add("AuditedUtc", typeof(DateTimeOffset));
-        table.Columns.Add("AuditDirection", typeof(string));
-        table.Columns.Add("AuditStage", typeof(string));
-        table.Columns.Add("SourceTable", typeof(string));
-        table.Columns.Add("FileId", typeof(string));
-        table.Columns.Add("FilePath", typeof(string));
-        table.Columns.Add("Outcome", typeof(string));
+        foreach (string column in ColumnNames)
+        {
+            table.Columns.Add(column, column is "AuditedUtc" ? typeof(DateTimeOffset) : typeof(string));
+        }
 
         for (int index = start; index < start + count; index++)
         {

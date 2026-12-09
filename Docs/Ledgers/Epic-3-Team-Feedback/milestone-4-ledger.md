@@ -19,6 +19,10 @@ defects found in the plan, what is still outstanding and when to revisit it, and
   then rolled back or committed by SQL Server as it decides, and the next run's rows are added regardless.
 - **Task 1 — `FileId` and `FilePath` of the columns are sent as `DBNull` for null, typed `string` in the `DataTable`.** `AuditedUtc` is a `DateTimeOffset` column. The column
   mappings are by name. Cost if wrong: a table of another shape fails the write with SQL Server's message, as the spec intends.
+- **Task 1 fix — the writer takes the table lock in its preparation command.** The command that creates the schema and table ends with `SELECT TOP (1) 1 FROM
+  [_DMS_].[FileAuditResults] WITH (TABLOCKX, HOLDLOCK);`, so the lock is held until the transaction ends. A command's cancellation interrupts a lock wait at once, but
+  `SqlBulkCopy.WriteToServerAsync` only checks the token between rows, so a Stop would otherwise do nothing for up to 120 s while the copy waits on another session's lock.
+  Cost if wrong: other sessions that read or write the results table wait for it while a run's rows are written; removing the statement restores the old behaviour.
 
 ## Verification
 

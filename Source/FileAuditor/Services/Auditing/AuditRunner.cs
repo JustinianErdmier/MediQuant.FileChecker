@@ -109,8 +109,8 @@ public static class AuditRunner
         ConcurrentBag<CheckResult> problems = [];
 
         // Written by the reader only (one thread); read after the reader has finished. A table without an ID column has no list of IDs.
-        PathKeySet      seen            = new();
-        long[]          emptyPathCounts = new long[targets.Count];
+        PathKeySet       seen            = new();
+        long[]           emptyPathCounts = new long[targets.Count];
         List<string?>?[] emptyPathIds   = [.. queries.Select(query => query.HasIdColumn ? new List<string?>() : null)];
 
         Channel<(int TableIndex, IndexRow Row)> channel = Channel.CreateBounded<(int TableIndex, IndexRow Row)>(new BoundedChannelOptions(ChannelCapacity)
