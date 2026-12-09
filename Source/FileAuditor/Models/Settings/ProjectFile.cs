@@ -12,7 +12,10 @@ public sealed record ProjectFile
     /// <summary>Gets the custom report folder.</summary>
     public string? CustomLocation { get; init; }
 
-    /// <summary>Gets the database name.</summary>
+    /// <summary>Gets the databases and their tables.</summary>
+    public ProjectFileDatabase?[]? Databases { get; init; }
+
+    /// <summary>Gets the database name. Read only from a 2.0.0 file, which held a single table; never written.</summary>
     public string? Database { get; init; }
 
     /// <summary>Gets the Exclude blacklist.</summary>
@@ -24,13 +27,13 @@ public sealed record ProjectFile
     /// <summary>Gets a value indicating whether the unindexed report groups files by the extension found.</summary>
     public bool? GroupByFoundExtension { get; init; }
 
-    /// <summary>Gets the name of the optional ID column.</summary>
+    /// <summary>Gets the name of the optional ID column. Read only from a 2.0.0 file; never written.</summary>
     public string? IdColumn { get; init; }
 
     /// <summary>Gets the custom report file name of the missing-files audit.</summary>
     public string? MissingCustomFileName { get; init; }
 
-    /// <summary>Gets the name of the column holding file paths.</summary>
+    /// <summary>Gets the name of the column holding file paths. Read only from a 2.0.0 file; never written.</summary>
     public string? PathColumn { get; init; }
 
     /// <summary>Gets the project folder used to build the report location.</summary>
@@ -45,10 +48,10 @@ public sealed record ProjectFile
     /// <summary>Gets the folders the unindexed-files audit checks.</summary>
     public ProjectFileFolder?[]? ScanFolders { get; init; }
 
-    /// <summary>Gets the SQL Server instance name.</summary>
+    /// <summary>Gets the SQL Server instance name. Read only from a 2.0.0 file; never written.</summary>
     public string? Server { get; init; }
 
-    /// <summary>Gets the file index table name.</summary>
+    /// <summary>Gets the file index table name. Read only from a 2.0.0 file; never written.</summary>
     public string? Table { get; init; }
 
     /// <summary>Gets the custom report file name of the unindexed-files audit.</summary>

@@ -23,7 +23,8 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
     /// </returns>
     public async Task<PreflightResult?> RunAsync(AppSettings settings, AuditDirections direction)
     {
-        ErrorOr<AuditQuery> query = QueryBuilder.Build(settings.Table, settings.PathColumn, settings.IdColumn);
+        IndexTarget         target = IndexTarget.First(settings);
+        ErrorOr<AuditQuery> query  = QueryBuilder.Build(target.Table, target.PathColumn, target.IdColumn);
 
         if (query.IsError)
         {
@@ -148,7 +149,8 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
     /// </returns>
     private async Task<(bool Proceed, ErrorOr<(string TypeName, short MaxLength)?>? Read)> ConfirmVarcharAsync(AppSettings settings)
     {
-        string key = string.Join(separator: '\n', settings.Server.Trim(), settings.Database.Trim(), settings.Table.Trim(), settings.PathColumn.Trim())
+        IndexTarget target = IndexTarget.First(settings);
+        string      key    = string.Join(separator: '\n', target.Server.Trim(), target.Database.Trim(), target.Table.Trim(), target.PathColumn.Trim())
                            .ToLowerInvariant();
 
         if (projectSettingsService.VarcharConfirmedFor == key)
@@ -156,13 +158,13 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
             return (true, null);
         }
 
-        string                                       column = settings.PathColumn.Trim();
+        string                                       column = target.PathColumn.Trim();
         ErrorOr<(string TypeName, short MaxLength)?> read;
         (string TypeName, short MaxLength)           found;
 
         try
         {
-            ErrorOr<(string QuotedTable, string QuotedPathColumn)> quoted = QueryBuilder.QuoteTarget(settings.Table, settings.PathColumn);
+            ErrorOr<(string QuotedTable, string QuotedPathColumn)> quoted = QueryBuilder.QuoteTarget(target.Table, target.PathColumn);
 
             if (quoted.IsError)
             {
@@ -173,7 +175,7 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
             // lookup has no command timeout of its own, so a blocked one is cancelled here; the cancellation lands in the catch below, and the run then reads the type itself.
             using CancellationTokenSource timeout = new(VarcharLookupTimeout);
 
-            read = await Task.Run(() => IndexTableReader.ReadPathColumnTypeAsync(ConnectionStrings.Build(settings.Server, settings.Database),
+            read = await Task.Run(() => IndexTableReader.ReadPathColumnTypeAsync(ConnectionStrings.Build(target.Server, target.Database),
                                                                                  quoted.Value.QuotedTable,
                                                                                  quoted.Value.QuotedPathColumn,
                                                                                  timeout.Token));
@@ -187,7 +189,7 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
 
             found = read.Value.Value;
 
-            ErrorOr<string?> typeCheck = PathColumnType.Check(settings.Table, settings.PathColumn, found);
+            ErrorOr<string?> typeCheck = PathColumnType.Check(target.Table, target.PathColumn, found);
 
             // Null is nvarchar; an error is a refused type, which the run reports.
             if (typeCheck.IsError

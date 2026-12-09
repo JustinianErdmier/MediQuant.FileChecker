@@ -20,21 +20,49 @@ public sealed partial class DatabaseViewModel : ObservableObject
     [ ObservableProperty ]
     public partial string Server { get; set; } = string.Empty;
 
-    /// <summary>Copies this group's inputs into the given settings.</summary>
+    /// <summary>Copies this group's inputs into the given settings: the server and database of the first database that has a table.</summary>
     /// <param name="settings">The settings to start from.</param>
     /// <returns>A copy of <paramref name="settings" /> carrying this group's inputs.</returns>
     public AppSettings ApplyTo(AppSettings settings)
-        => settings with
+    {
+        DatabaseSettings[] databases = [.. settings.Databases];
+        int                index     = Array.FindIndex(databases, database => database.Tables.Length > 0);
+
+        if (index < 0 && databases.Length > 0)
+        {
+            index = 0;
+        }
+
+        bool isBlank = string.IsNullOrEmpty(Server) && string.IsNullOrEmpty(Database);
+
+        if (index < 0)
+        {
+            return isBlank ? settings : settings with { Databases = [new DatabaseSettings(Server, Database, [])] };
+        }
+
+        DatabaseSettings updated = databases[index] with
         {
             Server = Server,
             Database = Database
         };
 
+        if (isBlank && updated.Tables.Length == 0)
+        {
+            return settings with { Databases = [.. databases.Where((_, position) => position != index)] };
+        }
+
+        databases[index] = updated;
+
+        return settings with { Databases = databases };
+    }
+
     /// <summary>Sets this group's inputs from the given settings.</summary>
     /// <param name="settings">The settings to load.</param>
     public void Load(AppSettings settings)
     {
-        Server   = settings.Server;
-        Database = settings.Database;
+        IndexTarget target = IndexTarget.First(settings);
+
+        Server   = target.Server;
+        Database = target.Database;
     }
 }

@@ -22,6 +22,9 @@
         <File Path="Docs/Ledgers/Epic-2-Audit-Optimisation/milestone-5-ledger.md" />
         <File Path="Docs/Ledgers/Epic-2-Audit-Optimisation/milestone-6-ledger.md" />
     </Folder>
+    <Folder Name="/Docs/Ledgers/Epic-3-Team-Feedback/">
+        <File Path="Docs/Ledgers/Epic-3-Team-Feedback/milestone-1-ledger.md" />
+    </Folder>
     <Folder Name="/Docs/Plans/" />
     <Folder Name="/Docs/Plans/Epic-1-MVP/">
         <File Path="Docs/Plans/Epic-1-MVP/milestone-1-rewrite.md" />

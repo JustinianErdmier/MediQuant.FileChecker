@@ -33,10 +33,12 @@ public static class ReportFormat
     /// <param name="settings">The settings the run used.</param>
     public static void AddConnectionLines(List<string> lines, AppSettings settings)
     {
-        lines.Add(Labelled(label: "Server:", settings.Server));
-        lines.Add(Labelled(label: "Database:", settings.Database));
-        lines.Add(Labelled(label: "Table:", settings.Table));
-        lines.Add(Labelled(label: "Path column:", settings.PathColumn));
+        IndexTarget target = IndexTarget.First(settings);
+
+        lines.Add(Labelled(label: "Server:", target.Server));
+        lines.Add(Labelled(label: "Database:", target.Database));
+        lines.Add(Labelled(label: "Table:", target.Table));
+        lines.Add(Labelled(label: "Path column:", target.PathColumn));
     }
 
     /// <summary>Adds the Project folder, Project stage and Audit stage lines; a custom report location has no project lines.</summary>

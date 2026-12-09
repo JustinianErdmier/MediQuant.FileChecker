@@ -16,6 +16,7 @@ public static class UnindexedAuditRunner
     {
         AppSettings settings   = request.Settings;
         DateTime    startedUtc = DateTime.UtcNow;
+        IndexTarget target     = IndexTarget.First(settings);
 
         // Each folder is made canonical once, and the same list goes to the index query and to the walk, so both see the same prefixes whatever the user typed
         // (`U:/A/./B`, a trailing separator, other letter case). The report still names each folder as it was entered.
@@ -34,11 +35,11 @@ public static class UnindexedAuditRunner
             entered.TryAdd(FolderWalker.NormaliseFolder(folder.Path), folder.Path);
         }
 
-        ErrorOr<(string QuotedTable, string QuotedPathColumn)> target = QueryBuilder.QuoteTarget(settings.Table, settings.PathColumn);
+        ErrorOr<(string QuotedTable, string QuotedPathColumn)> quoted = QueryBuilder.QuoteTarget(target.Table, target.PathColumn);
 
-        if (target.IsError)
+        if (quoted.IsError)
         {
-            return target.Errors;
+            return quoted.Errors;
         }
 
         progress.Phase = "Loading the index...";
@@ -48,13 +49,13 @@ public static class UnindexedAuditRunner
 
         try
         {
-            string connectionString = ConnectionStrings.Build(settings.Server, settings.Database);
+            string connectionString = ConnectionStrings.Build(target.Server, target.Database);
 
             // Pre-flight's read, when it made one, so an unreachable server is not waited for twice.
             ErrorOr<(string TypeName, short MaxLength)?> columnType = request.PathColumnType
                                                                       ?? await IndexTableReader.ReadPathColumnTypeAsync(connectionString,
-                                                                                                                        target.Value.QuotedTable,
-                                                                                                                        target.Value.QuotedPathColumn,
+                                                                                                                        quoted.Value.QuotedTable,
+                                                                                                                        quoted.Value.QuotedPathColumn,
                                                                                                                         cancellationToken);
 
             if (columnType.IsError)
@@ -62,15 +63,15 @@ public static class UnindexedAuditRunner
                 return columnType.Errors;
             }
 
-            ErrorOr<string?> convertTo = PathColumnType.Check(settings.Table, settings.PathColumn, columnType.Value);
+            ErrorOr<string?> convertTo = PathColumnType.Check(target.Table, target.PathColumn, columnType.Value);
 
             if (convertTo.IsError)
             {
                 return convertTo.Errors;
             }
 
-            ErrorOr<PathQuery> built = QueryBuilder.BuildPaths(settings.Table,
-                                                               settings.PathColumn,
+            ErrorOr<PathQuery> built = QueryBuilder.BuildPaths(target.Table,
+                                                               target.PathColumn,
                                                                [.. folders.Select(folder => folder.Path)],
                                                                convertTo.Value);
 

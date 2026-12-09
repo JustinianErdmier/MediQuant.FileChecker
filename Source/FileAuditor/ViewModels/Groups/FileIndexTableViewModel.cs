@@ -24,23 +24,60 @@ public sealed partial class FileIndexTableViewModel : ObservableObject
     [ ObservableProperty ]
     public partial string Table { get; set; } = string.Empty;
 
-    /// <summary>Copies this group's inputs into the given settings.</summary>
+    /// <summary>Copies this group's inputs into the given settings: the first table of the first database that has a table.</summary>
     /// <param name="settings">The settings to start from.</param>
     /// <returns>A copy of <paramref name="settings" /> carrying this group's inputs.</returns>
     public AppSettings ApplyTo(AppSettings settings)
-        => settings with
+    {
+        DatabaseSettings[] databases = [.. settings.Databases];
+        TableSettings      table     = new(Table, PathColumn, IdColumn);
+        bool               isBlank   = string.IsNullOrEmpty(Table) && string.IsNullOrEmpty(PathColumn) && string.IsNullOrEmpty(IdColumn);
+        int                index     = Array.FindIndex(databases, database => database.Tables.Length > 0);
+
+        if (index < 0 && databases.Length > 0)
         {
-            Table = Table,
-            PathColumn = PathColumn,
-            IdColumn = IdColumn
-        };
+            index = 0;
+        }
+
+        if (index < 0)
+        {
+            return isBlank ? settings : settings with { Databases = [new DatabaseSettings(Server: "", Database: "", [table])] };
+        }
+
+        DatabaseSettings current = databases[index];
+        TableSettings[]  tables  = [.. current.Tables];
+
+        if (tables.Length == 0)
+        {
+            tables = isBlank ? [] : [table];
+        }
+        else if (isBlank)
+        {
+            tables = [.. tables.Skip(1)];
+        }
+        else
+        {
+            tables[0] = table;
+        }
+
+        if (tables.Length == 0 && current.Server.Length == 0 && current.Database.Length == 0)
+        {
+            return settings with { Databases = [.. databases.Where((_, position) => position != index)] };
+        }
+
+        databases[index] = current with { Tables = tables };
+
+        return settings with { Databases = databases };
+    }
 
     /// <summary>Sets this group's inputs from the given settings.</summary>
     /// <param name="settings">The settings to load.</param>
     public void Load(AppSettings settings)
     {
-        Table      = settings.Table;
-        PathColumn = settings.PathColumn;
-        IdColumn   = settings.IdColumn;
+        IndexTarget target = IndexTarget.First(settings);
+
+        Table      = target.Table;
+        PathColumn = target.PathColumn;
+        IdColumn   = target.IdColumn;
     }
 }
