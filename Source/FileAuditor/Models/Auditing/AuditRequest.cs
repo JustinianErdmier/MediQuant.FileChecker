@@ -1,6 +1,6 @@
 namespace FileAuditor.Models.Auditing;
 
-/// <summary>What an audit needs to run: the validated settings, the resolved report path and, when pre-flight read it, the path column's type.</summary>
+/// <summary>What an audit needs to run: the validated settings, the resolved report path and, when pre-flight read them, the path column types of the tables.</summary>
 /// <param name="Settings">The settings the audit uses.</param>
 /// <param name="ReportPath">Where the report is written.</param>
 /// <param name="PathColumnTypes">

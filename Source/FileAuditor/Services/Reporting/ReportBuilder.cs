@@ -38,7 +38,10 @@ public static class ReportBuilder
 
         for (int index = 0; index < report.Tables.Count; index++)
         {
-            lines.Add(string.Empty);
+            if (index > 0)
+            {
+                lines.Add(string.Empty);
+            }
 
             AddSection(lines, title: "Missing Files", emptyText: "No missing files.", MissingOrder, report, index);
 
@@ -153,7 +156,7 @@ public static class ReportBuilder
         bool hasEmptyGroup = order.Contains(CheckOutcomes.UnverifiedPathEmpty) && table.EmptyPaths > 0;
 
         long   total   = groups.Sum(group => (long)group.Results.Count) + (hasEmptyGroup ? table.EmptyPaths : 0);
-        string heading = $"{title} ({Count(total)} · {table.Target.DisplayName})";
+        string heading = $"{title} ({Count(total)} · {Flatten(table.Target.DisplayName)})";
 
         lines.Add(heading);
         lines.Add(new string(c: '-', heading.Length));

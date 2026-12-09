@@ -16,8 +16,8 @@ public static class AuditRunner
     /// <returns>
     ///     The report that was written for a completed, stopped or mid-run failed audit; <c>Sql.PathColumnNotFound</c> or <c>Sql.PathColumnUnsupported</c> when the path column is
     ///     missing or is neither <c>nvarchar</c> nor <c>varchar</c> in any table (checked for every table before any row is read); a <c>Sql.QueryFailed</c> error when SQL Server
-    ///     failed before any row was processed; <c>Audit.ReadFailed</c> when the row stream failed for another reason before any row was processed; <see cref="AuditErrors.StoppedBeforeChecking" />
-    ///     when stopped while counting; or <c>Report.Unwritable</c> when the report could not be written.
+    ///     failed before any row was processed; <c>Audit.ReadFailed</c> when the row stream failed for another reason before any row was processed;
+    ///     <see cref="AuditErrors.StoppedBeforeChecking" /> when stopped while counting; or <c>Report.Unwritable</c> when the report could not be written.
     /// </returns>
     public static async Task<ErrorOr<AuditReport>> RunAsync(AuditRequest request, AuditProgress progress, CancellationToken cancellationToken)
     {
@@ -281,15 +281,15 @@ public static class AuditRunner
     /// <param name="writer">The channel that feeds the file checks.</param>
     /// <param name="cancellationToken">Stops the wait for room in the channel.</param>
     /// <returns>A task that ends when the row has been handled, which for a new real path is when it has a place in the channel.</returns>
-    private static ValueTask Classify(int                                            tableIndex,
-                                      IndexRow                                       row,
-                                      bool                                           hasIdColumn,
-                                      PathKeySet                                     seen,
-                                      long[]                                         emptyPathCounts,
-                                      List<string>?[]                                emptyPathIds,
-                                      AuditProgress                                  progress,
+    private static ValueTask Classify(int                                           tableIndex,
+                                      IndexRow                                      row,
+                                      bool                                          hasIdColumn,
+                                      PathKeySet                                    seen,
+                                      long[]                                        emptyPathCounts,
+                                      List<string>?[]                               emptyPathIds,
+                                      AuditProgress                                 progress,
                                       ChannelWriter<(int TableIndex, IndexRow Row)> writer,
-                                      CancellationToken                              cancellationToken)
+                                      CancellationToken                             cancellationToken)
     {
         if (SkipMarker.IsSkipped(row.Path))
         {

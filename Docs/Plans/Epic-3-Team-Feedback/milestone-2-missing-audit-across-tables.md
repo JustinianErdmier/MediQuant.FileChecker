@@ -156,12 +156,12 @@ No behaviour changes yet beyond the error wording; this task gives the later tas
   every two sections. Each section takes only the problems whose `TableIndex` is the table's position; the heading is `<title> (<n> · <display name>)`; the empty-path group
   uses the table's `EmptyPaths` and `EmptyPathIds`; file lines and empty-path lines use the table's own ID column. The Summary is unchanged. Check `ReportWriter` writes UTF-8 so
   the middle dot survives.
-- [ ] **Step 5: Verify against the LocalDB fixture.** Build, create the fixture, set up the project above in the app and press Start on Missing Files. Expect the totals above in
+- [x] **Step 5: Verify against the LocalDB fixture.** Build, create the fixture, set up the project above in the app and press Start on Missing Files. Expect the totals above in
   the Audit group and the finished dialogue, the status showing `Checking files (table i of 3)...` while it runs (it may be brief), and a report whose header lists the three
   tables with aligned `ID column:` parts, then six sections in the order IndexA, IndexB, IndexC. IndexA: Missing 2 (`[Empty (1)]` `doc_id 5`, `[Does not exist (1)]` `doc_id 2`),
   Unverified 1 (`[Path is empty in the index table (1)]` `doc_id 3`). IndexB: Missing 1 (the path alone), Unverified 1 with the no-ID-column line. IndexC: Missing 1
   (`scan_id 10`), Unverified 0, `No unverified files.` The `present.txt` path is Found in all three tables (Review Focus 1); `missing1.txt` is listed under both IndexA and IndexB.
-- [ ] **Step 6: Verify a refused third table.** Add `dbo.IndexD` (`FilePath`, no ID) to `FileAuditorM2A` and Start: the error dialogue reads `The path column 'FilePath' of
+- [x] **Step 6: Verify a refused third table.** Add `dbo.IndexD` (`FilePath`, no ID) to `FileAuditorM2A` and Start: the error dialogue reads `The path column 'FilePath' of
   '(localdb)\MSSQLLocalDB/FileAuditorM2A.dbo.IndexD' is char(50). …` and no report is written (delete the earlier report first, and confirm it is not recreated). Edit the column to
   `NoSuchColumn`: the not-found error names the same table. Remove `IndexD` again. Close the app.
 - [x] **Step 7: Build clean, record the rulings and the results in the ledger, and commit.** `feat(✨): audit every listed table for missing files and report each one`

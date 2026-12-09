@@ -22,6 +22,12 @@ in the plan, what is still outstanding and when to revisit it, and the incidents
   Cost if wrong: a one-table report differs from the 2.0.0 form (`Server:` / `Database:` lines, untitled sections); reverting means a branch in the builder.
 - **Task 2 — `ReportWriter` already writes UTF-8 without a BOM.** Checked, not changed: the middle dot in the headings survives.
 
+## Verification
+
+- **Task 2, Steps 5 and 6** (run by the controller against the LocalDB fixture): the totals were Total files 11, Distinct 8, Duplicates 1, Found 4, Missing 4, Unverified `0 (2)`.
+  The report layout matches the design, the middle dot included. IndexD's `char(50)` path column and then a `NoSuchColumn` column each gave the right error naming the table,
+  and no report was written.
+
 ## Plan defects
 
 - **Task 2, the fixture command.** The plan's `sqlcmd ... -v Dir="$env:TEMP\FileAuditorM2" ...` does not work from PowerShell: the argument is split at the drive colon and sqlcmd
@@ -30,8 +36,7 @@ in the plan, what is still outstanding and when to revisit it, and the incidents
 
 ## Outstanding
 
-- **Before the milestone's PR:** Task 2 Steps 5 and 6 (the app runs against the LocalDB fixture, including the refused third table) are not yet done; the fixture databases exist
-  (IndexA 6 rows, IndexB 3, IndexC 2) and are to be dropped when verification ends.
+- **Before the milestone's PR:** drop the fixture databases `FileAuditorM2A` and `FileAuditorM2B` when verification ends (IndexD still exists in `FileAuditorM2A`).
 
 ## Incidents
 
