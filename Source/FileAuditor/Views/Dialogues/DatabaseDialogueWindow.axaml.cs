@@ -31,7 +31,9 @@ public partial class DatabaseDialogueWindow : ClassicWindow
     /// <summary>Gets the content of the dialogue, which is its data context.</summary>
     private DatabaseDialogueViewModel ViewModel => (DatabaseDialogueViewModel)DataContext!;
 
-    /// <summary>Validates the entry when OK is clicked. A valid entry becomes <see cref="Result" /> and closes the dialogue; an invalid one is explained and the dialogue stays open.</summary>
+    /// <summary>
+    ///     Validates the entry when OK is clicked. A valid entry becomes <see cref="Result" /> and closes the dialogue; an invalid one is explained and the dialogue stays open.
+    /// </summary>
     /// <param name="sender">The OK button.</param>
     /// <param name="eventArgs">The event data.</param>
     private async void OnOkClick(object? sender, RoutedEventArgs eventArgs)
@@ -46,7 +48,12 @@ public partial class DatabaseDialogueWindow : ClassicWindow
 
                 await new MessageDialogueWindow(message).ShowDialog(this);
 
-                TextBox box = SetupErrors.FieldOf(entry.FirstError) is SetupFields.Database ? DatabaseBox : ServerBox;
+                TextBox box = SetupErrors.FieldOf(entry.FirstError) switch
+                {
+                    SetupFields.Server   => ServerBox,
+                    SetupFields.Database => DatabaseBox,
+                    _                    => throw new UnreachableException()
+                };
 
                 box.Focus();
                 box.SelectAll();

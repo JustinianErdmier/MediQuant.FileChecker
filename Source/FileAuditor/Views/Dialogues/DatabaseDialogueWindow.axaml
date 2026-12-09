@@ -11,7 +11,7 @@
                Title="{Binding Title}"
                Icon="avares://FileAuditor/Assets/FileAuditor.png"
                Width="400"
-               Height="120"
+               SizeToContent="Height"
                CanResize="False"
                ShowInTaskbar="False"
                WindowStartupLocation="CenterOwner">

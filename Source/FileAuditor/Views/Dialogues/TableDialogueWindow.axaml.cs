@@ -31,7 +31,9 @@ public partial class TableDialogueWindow : ClassicWindow
     /// <summary>Gets the content of the dialogue, which is its data context.</summary>
     private TableDialogueViewModel ViewModel => (TableDialogueViewModel)DataContext!;
 
-    /// <summary>Validates the entry when OK is clicked. A valid entry becomes <see cref="Result" /> and closes the dialogue; an invalid one is explained and the dialogue stays open.</summary>
+    /// <summary>
+    ///     Validates the entry when OK is clicked. A valid entry becomes <see cref="Result" /> and closes the dialogue; an invalid one is explained and the dialogue stays open.
+    /// </summary>
     /// <param name="sender">The OK button.</param>
     /// <param name="eventArgs">The event data.</param>
     private async void OnOkClick(object? sender, RoutedEventArgs eventArgs)
@@ -48,9 +50,10 @@ public partial class TableDialogueWindow : ClassicWindow
 
                 TextBox box = SetupErrors.FieldOf(entry.FirstError) switch
                 {
+                    SetupFields.Table      => TableBox,
                     SetupFields.PathColumn => PathColumnBox,
                     SetupFields.IdColumn   => IdColumnBox,
-                    _                      => TableBox
+                    _                      => throw new UnreachableException()
                 };
 
                 box.Focus();
