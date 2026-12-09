@@ -12,8 +12,9 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
     private static readonly TimeSpan VarcharLookupTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    ///     Runs the checks in order: identifiers, the two reports' custom names, the Unindexed direction's folders and file types, custom file name, custom location form, report
-    ///     folder, existing report, then the varchar path column warning (last, and only while it is unanswered for the current column).
+    ///     Runs the checks in order: the database list (empty databases, missing names, identifiers), the two reports' custom names, the Unindexed direction's folders and file
+    ///     types, custom file name, custom location form, report folder, existing report, then the varchar path column warning (last, and only while it is unanswered for the
+    ///     current column).
     /// </summary>
     /// <param name="settings">The settings to audit with.</param>
     /// <param name="direction">The audit direction, which decides the report file name.</param>
@@ -23,11 +24,11 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
     /// </returns>
     public async Task<PreflightResult?> RunAsync(AppSettings settings, AuditDirections direction)
     {
-        ErrorOr<AuditQuery> query = QueryBuilder.Build(settings.Table, settings.PathColumn, settings.IdColumn);
+        string? listProblem = FindDatabaseListProblem(settings.Databases);
 
-        if (query.IsError)
+        if (listProblem is not null)
         {
-            await dialogues.ShowErrorAsync(query.FirstError.Description);
+            await dialogues.ShowErrorAsync(listProblem);
 
             return null;
         }
@@ -148,7 +149,8 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
     /// </returns>
     private async Task<(bool Proceed, ErrorOr<(string TypeName, short MaxLength)?>? Read)> ConfirmVarcharAsync(AppSettings settings)
     {
-        string key = string.Join(separator: '\n', settings.Server.Trim(), settings.Database.Trim(), settings.Table.Trim(), settings.PathColumn.Trim())
+        IndexTarget target = IndexTarget.First(settings);
+        string      key    = string.Join(separator: '\n', target.Server.Trim(), target.Database.Trim(), target.Table.Trim(), target.PathColumn.Trim())
                            .ToLowerInvariant();
 
         if (projectSettingsService.VarcharConfirmedFor == key)
@@ -156,13 +158,13 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
             return (true, null);
         }
 
-        string                                       column = settings.PathColumn.Trim();
+        string                                       column = target.PathColumn.Trim();
         ErrorOr<(string TypeName, short MaxLength)?> read;
         (string TypeName, short MaxLength)           found;
 
         try
         {
-            ErrorOr<(string QuotedTable, string QuotedPathColumn)> quoted = QueryBuilder.QuoteTarget(settings.Table, settings.PathColumn);
+            ErrorOr<(string QuotedTable, string QuotedPathColumn)> quoted = QueryBuilder.QuoteTarget(target.Table, target.PathColumn);
 
             if (quoted.IsError)
             {
@@ -173,7 +175,7 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
             // lookup has no command timeout of its own, so a blocked one is cancelled here; the cancellation lands in the catch below, and the run then reads the type itself.
             using CancellationTokenSource timeout = new(VarcharLookupTimeout);
 
-            read = await Task.Run(() => IndexTableReader.ReadPathColumnTypeAsync(ConnectionStrings.Build(settings.Server, settings.Database),
+            read = await Task.Run(() => IndexTableReader.ReadPathColumnTypeAsync(ConnectionStrings.Build(target.Server, target.Database),
                                                                                  quoted.Value.QuotedTable,
                                                                                  quoted.Value.QuotedPathColumn,
                                                                                  timeout.Token));
@@ -187,7 +189,7 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
 
             found = read.Value.Value;
 
-            ErrorOr<string?> typeCheck = PathColumnType.Check(settings.Table, settings.PathColumn, found);
+            ErrorOr<string?> typeCheck = PathColumnType.Check(target.Table, target.PathColumn, found);
 
             // Null is nvarchar; an error is a refused type, which the run reports.
             if (typeCheck.IsError
@@ -326,6 +328,59 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
         projectSettingsService.OverlapConfirmed = true;
 
         return true;
+    }
+
+    /// <summary>
+    ///     Finds the first problem with the database list: a database with no tables, one with no server or database name, then a table whose identifiers are refused.
+    /// </summary>
+    /// <param name="databases">The databases and tables to audit.</param>
+    /// <returns>The message to show, or <see langword="null" /> when every database and table is usable.</returns>
+    private static string? FindDatabaseListProblem(DatabaseSettings[] databases)
+    {
+        if (databases.Length is 0)
+        {
+            return "Add a database and a table on the SQL Setup tab.";
+        }
+
+        foreach (DatabaseSettings database in databases)
+        {
+            if (database.Tables.Length is 0)
+            {
+                return $"The database '{TrimmedName(database)}' has no tables. Add a table to it or remove it.";
+            }
+        }
+
+        foreach (DatabaseSettings database in databases)
+        {
+            if (database.Server.Trim().Length is 0
+                || database.Database.Trim().Length is 0)
+            {
+                return $"A database in the list has no server or no database name: '{TrimmedName(database)}'.";
+            }
+        }
+
+        foreach (DatabaseSettings database in databases)
+        {
+            foreach (TableSettings table in database.Tables)
+            {
+                ErrorOr<AuditQuery> query = QueryBuilder.Build(table.Table, table.PathColumn, table.IdColumn);
+
+                if (query.IsError)
+                {
+                    return $"{query.FirstError.Description}\n\nDatabase: {TrimmedName(database)}\nTable: {table.Table.Trim()}";
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Gets a database's server and name, trimmed, separated by a slash. It trims because hand-edited values may carry spaces.</summary>
+    /// <param name="database">The database.</param>
+    /// <returns>The text to show in a message.</returns>
+    private static string TrimmedName(DatabaseSettings database)
+    {
+        return $"{database.Server.Trim()}/{database.Database.Trim()}";
     }
 
     /// <summary>Finds the first problem with the folder list.</summary>

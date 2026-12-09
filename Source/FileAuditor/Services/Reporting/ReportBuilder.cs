@@ -51,6 +51,7 @@ public static class ReportBuilder
     private static void AddHeader(List<string> lines, AuditReport report)
     {
         AppSettings settings = report.Settings;
+        IndexTarget target   = IndexTarget.First(settings);
 
         lines.Add(item: "File Auditor Missing Report");
         lines.Add(item: "===========================");
@@ -58,7 +59,7 @@ public static class ReportBuilder
 
         ReportFormat.AddConnectionLines(lines, settings);
 
-        lines.Add(Labelled(label: "ID column:", HasIdColumn(settings) ? settings.IdColumn : "(none)"));
+        lines.Add(Labelled(label: "ID column:", HasIdColumn(target) ? target.IdColumn : "(none)"));
         lines.Add(Labelled(label: "Empty files:", settings.ReportEmptyFiles ? "Reported as missing" : "Not reported"));
 
         ReportFormat.AddProjectLines(lines, settings);
@@ -190,9 +191,11 @@ public static class ReportBuilder
 
         string[] ids = [.. report.EmptyPathIds.Order(StringComparer.OrdinalIgnoreCase).ThenBy(id => id, StringComparer.Ordinal)];
 
+        string idColumn = IndexTarget.First(report.Settings).IdColumn;
+
         foreach (string id in ids)
         {
-            lines.Add($"{report.Settings.IdColumn} {Flatten(id)}".TrimEnd());
+            lines.Add($"{idColumn} {Flatten(id)}".TrimEnd());
         }
     }
 
@@ -203,9 +206,10 @@ public static class ReportBuilder
     /// <param name="settings">The settings the run used.</param>
     private static void AddFileLines(List<string> lines, CheckOutcomes outcome, List<CheckResult> results, AppSettings settings)
     {
-        bool hasId = HasIdColumn(settings);
+        IndexTarget target = IndexTarget.First(settings);
+        bool        hasId  = HasIdColumn(target);
 
-        string[] ids = [.. results.Select(result => hasId ? $"{settings.IdColumn} {Flatten(result.Row.Id ?? string.Empty)}" : string.Empty)];
+        string[] ids = [.. results.Select(result => hasId ? $"{target.IdColumn} {Flatten(result.Row.Id ?? string.Empty)}" : string.Empty)];
 
         string[] paths = [.. results.Select(result => Flatten(result.Row.Path))];
 
@@ -269,10 +273,10 @@ public static class ReportBuilder
     /// <returns>The line, without trailing white space.</returns>
     private static string Labelled(string label, string value) => ReportFormat.Labelled(label, value);
 
-    /// <summary>Determines whether the settings name an ID column.</summary>
-    /// <param name="settings">The settings the run used.</param>
+    /// <summary>Determines whether the target names an ID column.</summary>
+    /// <param name="target">The table the run audited.</param>
     /// <returns><see langword="true" /> when an ID column is configured.</returns>
-    private static bool HasIdColumn(AppSettings settings) => !string.IsNullOrWhiteSpace(settings.IdColumn);
+    private static bool HasIdColumn(IndexTarget target) => !string.IsNullOrWhiteSpace(target.IdColumn);
 
     /// <summary>Formats a count; see <see cref="ReportFormat.Count" />.</summary>
     /// <param name="value">The count.</param>

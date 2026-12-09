@@ -1,0 +1,83 @@
+<ClassicWindow xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:ct="clr-namespace:Classic.Avalonia.Theme.Controls;assembly=Classic.Avalonia.Theme"
+               xmlns:vm="clr-namespace:FileAuditor.ViewModels.Dialogues"
+               mc:Ignorable="d"
+               d:DesignWidth="440"
+               d:DesignHeight="190"
+               x:Class="FileAuditor.Views.Dialogues.TableDialogueWindow"
+               x:DataType="vm:TableDialogueViewModel"
+               Title="{Binding Title}"
+               Icon="avares://FileAuditor/Assets/FileAuditor.png"
+               Width="440"
+               SizeToContent="Height"
+               CanResize="False"
+               ShowInTaskbar="False"
+               WindowStartupLocation="CenterOwner">
+    <Design.DataContext>
+        <vm:TableDialogueViewModel />
+    </Design.DataContext>
+    <DockPanel Margin="12">
+        <StackPanel DockPanel.Dock="Bottom"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="6"
+                    Margin="0,12,0,0">
+            <Button Content="OK"
+                    MinWidth="75"
+                    MinHeight="23"
+                    HorizontalContentAlignment="Center"
+                    IsDefault="True"
+                    Click="OnOkClick" />
+            <Button Content="Cancel"
+                    MinWidth="75"
+                    MinHeight="23"
+                    HorizontalContentAlignment="Center"
+                    IsCancel="True"
+                    Click="OnCancelClick" />
+        </StackPanel>
+        <ct:GroupBox Header="{Binding DatabaseName}">
+            <Grid ColumnDefinitions="92,*,Auto"
+                  RowDefinitions="Auto,Auto,Auto"
+                  RowSpacing="6"
+                  Margin="4">
+                <Label Grid.Row="0"
+                       Content="_Table:"
+                       Target="{Binding #TableBox}"
+                       VerticalAlignment="Center" />
+                <TextBox x:Name="TableBox"
+                         Grid.Row="0"
+                         Grid.Column="1"
+                         Grid.ColumnSpan="2"
+                         Text="{Binding Table}" />
+                <Label Grid.Row="1"
+                       Grid.Column="0"
+                       Content="_Path column:"
+                       Target="{Binding #PathColumnBox}"
+                       VerticalAlignment="Center" />
+                <TextBox x:Name="PathColumnBox"
+                         Grid.Row="1"
+                         Grid.Column="1"
+                         Grid.ColumnSpan="2"
+                         Text="{Binding PathColumn}" />
+                <Label Grid.Row="2"
+                       Grid.Column="0"
+                       Content="_ID column:"
+                       Target="{Binding #IdColumnBox}"
+                       VerticalAlignment="Center" />
+                <TextBox x:Name="IdColumnBox"
+                         Grid.Row="2"
+                         Grid.Column="1"
+                         Text="{Binding IdColumn}" />
+                <TextBlock Grid.Row="2"
+                           Grid.Column="2"
+                           Text="(Optional)"
+                           Margin="6,0,0,0"
+                           VerticalAlignment="Center"
+                           Foreground="#404040" />
+            </Grid>
+        </ct:GroupBox>
+    </DockPanel>
+</ClassicWindow>

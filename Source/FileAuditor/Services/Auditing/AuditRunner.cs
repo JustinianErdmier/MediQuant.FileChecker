@@ -23,15 +23,16 @@ public static class AuditRunner
     {
         AppSettings settings   = request.Settings;
         DateTime    startedUtc = DateTime.UtcNow;
+        IndexTarget target     = IndexTarget.First(settings);
 
-        ErrorOr<(string QuotedTable, string QuotedPathColumn)> target = QueryBuilder.QuoteTarget(settings.Table, settings.PathColumn);
+        ErrorOr<(string QuotedTable, string QuotedPathColumn)> quoted = QueryBuilder.QuoteTarget(target.Table, target.PathColumn);
 
-        if (target.IsError)
+        if (quoted.IsError)
         {
-            return target.Errors;
+            return quoted.Errors;
         }
 
-        string connectionString = ConnectionStrings.Build(settings.Server, settings.Database);
+        string connectionString = ConnectionStrings.Build(target.Server, target.Database);
 
         progress.Phase = "Counting files...";
 
@@ -43,8 +44,8 @@ public static class AuditRunner
             // Pre-flight's read, when it made one, so an unreachable server is not waited for twice.
             ErrorOr<(string TypeName, short MaxLength)?> columnType = request.PathColumnType
                                                                       ?? await IndexTableReader.ReadPathColumnTypeAsync(connectionString,
-                                                                                                                        target.Value.QuotedTable,
-                                                                                                                        target.Value.QuotedPathColumn,
+                                                                                                                        quoted.Value.QuotedTable,
+                                                                                                                        quoted.Value.QuotedPathColumn,
                                                                                                                         cancellationToken);
 
             if (columnType.IsError)
@@ -53,14 +54,14 @@ public static class AuditRunner
             }
 
             // The type check only; the Missing Files audit converts nothing.
-            ErrorOr<string?> typeCheck = PathColumnType.Check(settings.Table, settings.PathColumn, columnType.Value);
+            ErrorOr<string?> typeCheck = PathColumnType.Check(target.Table, target.PathColumn, columnType.Value);
 
             if (typeCheck.IsError)
             {
                 return typeCheck.Errors;
             }
 
-            ErrorOr<AuditQuery> built = QueryBuilder.Build(settings.Table, settings.PathColumn, settings.IdColumn);
+            ErrorOr<AuditQuery> built = QueryBuilder.Build(target.Table, target.PathColumn, target.IdColumn);
 
             if (built.IsError)
             {

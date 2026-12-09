@@ -22,6 +22,9 @@
         <File Path="Docs/Ledgers/Epic-2-Audit-Optimisation/milestone-5-ledger.md" />
         <File Path="Docs/Ledgers/Epic-2-Audit-Optimisation/milestone-6-ledger.md" />
     </Folder>
+    <Folder Name="/Docs/Ledgers/Epic-3-Team-Feedback/">
+        <File Path="Docs/Ledgers/Epic-3-Team-Feedback/milestone-1-ledger.md" />
+    </Folder>
     <Folder Name="/Docs/Plans/" />
     <Folder Name="/Docs/Plans/Epic-1-MVP/">
         <File Path="Docs/Plans/Epic-1-MVP/milestone-1-rewrite.md" />
@@ -41,6 +44,9 @@
         <File Path="Docs/Plans/Epic-2-Audit-Optimisation/milestone-5-varchar-warning.md" />
         <File Path="Docs/Plans/Epic-2-Audit-Optimisation/milestone-6-streaming-missing-audit.md" />
     </Folder>
+    <Folder Name="/Docs/Plans/Epic-3-Team-Feedback/">
+        <File Path="Docs/Plans/Epic-3-Team-Feedback/milestone-1-sql-setup-tab.md" />
+    </Folder>
     <Folder Name="/Docs/Specs/">
         <File Path="Docs/Specs/1-file-auditor-master-design.md" />
     </Folder>
@@ -57,12 +63,21 @@
         <File Path="Docs/Specs/Epic-2-Audit-Optimisation/milestone-5-varchar-warning-design.md" />
         <File Path="Docs/Specs/Epic-2-Audit-Optimisation/milestone-6-streaming-missing-audit-design.md" />
     </Folder>
+    <Folder Name="/Docs/Specs/Epic-3-Team-Feedback/">
+        <File Path="Docs/Specs/Epic-3-Team-Feedback/milestone-1-sql-setup-tab-design.md" />
+        <File Path="Docs/Specs/Epic-3-Team-Feedback/milestone-2-missing-audit-across-tables-design.md" />
+        <File Path="Docs/Specs/Epic-3-Team-Feedback/milestone-3-unindexed-audit-across-tables-design.md" />
+        <File Path="Docs/Specs/Epic-3-Team-Feedback/milestone-4-results-table-design.md" />
+        <File Path="Docs/Specs/Epic-3-Team-Feedback/milestone-5-unindexed-results-design.md" />
+        <File Path="Docs/Specs/Epic-3-Team-Feedback/milestone-6-release-3.0.0-design.md" />
+    </Folder>
     <Folder Name="/Docs/UserInterfaceDesign/" />
     <Folder Name="/Docs/UserInterfaceDesign/Mockups/">
         <File Path="Docs/UserInterfaceDesign/Mockups/direction-tabs-layout.html" />
         <File Path="Docs/UserInterfaceDesign/Mockups/main-window-layout.html" />
         <File Path="Docs/UserInterfaceDesign/Mockups/report-section-states.html" />
         <File Path="Docs/UserInterfaceDesign/Mockups/row-accounting-stats.html" />
+        <File Path="Docs/UserInterfaceDesign/Mockups/sql-setup-tab.html" />
         <File Path="Docs/UserInterfaceDesign/Mockups/unindexed-report-layout.html" />
     </Folder>
     <Folder Name="/SolutionItems/">

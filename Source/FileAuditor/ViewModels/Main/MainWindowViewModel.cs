@@ -67,21 +67,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <param name="projectSettingsService">Holds the open project's settings file and saves it when an audit starts.</param>
     public MainWindowViewModel(DialogueService dialogues, ProjectSettingsService projectSettingsService)
     {
-        AppSettings settings = AppSettings.Default;
-
         _dialogues              = dialogues;
         _projectSettingsService = projectSettingsService;
         _preflight              = new PreflightChecker(dialogues, projectSettingsService);
 
-        Database        = new DatabaseViewModel(settings);
-        FileIndexTable  = new FileIndexTableViewModel(settings);
+        SqlSetup        = new SqlSetupTabViewModel(dialogues);
         ReportLocation  = new ReportLocationState();
         ProjectSettings = new ProjectSettingsViewModel(ReportLocation, projectSettingsService);
         MissingFiles    = new MissingFilesTabViewModel(ReportLocation);
         UnindexedFiles  = new UnindexedFilesTabViewModel(ReportLocation, dialogues);
 
-        Database.PropertyChanged              += OnInputChanged;
-        FileIndexTable.PropertyChanged        += OnInputChanged;
+        SqlSetup.PropertyChanged              += OnInputChanged;
         MissingFiles.PropertyChanged          += OnInputChanged;
         UnindexedFiles.PropertyChanged        += OnInputChanged;
         ReportLocation.PropertyChanged        += OnLocationChanged;
@@ -95,12 +91,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         UpdateIdleStatus();
         RefreshReportState();
     }
-
-    /// <summary>Gets the Database group.</summary>
-    public DatabaseViewModel Database { get; }
-
-    /// <summary>Gets the File Index Table group.</summary>
-    public FileIndexTableViewModel FileIndexTable { get; }
 
     /// <summary>Gets a value indicating whether the inputs are editable, that is, no audit is running and no Start, Open project or Close project is in progress.</summary>
     public bool IsEditable => !IsRunning && !_isBusy;
@@ -122,26 +112,32 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ ObservableProperty ]
     public partial int SelectedTabIndex { get; set; }
 
-    /// <summary>Gets the Audit group that drives the status bar: the running audit's while one runs, otherwise the selected tab's.</summary>
-    public AuditStatusBase StatusAudit => AuditFor(_runningDirection ?? SelectedDirection);
+    /// <summary>Gets the SQL Setup tab.</summary>
+    public SqlSetupTabViewModel SqlSetup { get; }
+
+    /// <summary>Gets the status-bar values: the running audit's while one runs, otherwise the selected tab's, which for the SQL Setup tab are its own.</summary>
+    public AuditStatusBase StatusAudit => (_runningDirection ?? SelectedDirection) is { } direction ? AuditFor(direction) : SqlSetup.Status;
 
     /// <summary>Gets the Unindexed Files tab.</summary>
     public UnindexedFilesTabViewModel UnindexedFiles { get; }
 
-    /// <summary>Gets the direction of the selected tab. The tabs are in the order of the XAML.</summary>
-    private AuditDirections SelectedDirection
+    /// <summary>Gets the direction of the selected tab, or <see langword="null" /> when the SQL Setup tab, which has no audit, is selected. The tabs are in XAML order.</summary>
+    private AuditDirections? SelectedDirection
         => SelectedTabIndex switch
         {
-            1     => AuditDirections.Unindexed,
-            var _ => AuditDirections.Missing
+            -1    => null,
+            0     => null,
+            1     => AuditDirections.Missing,
+            2     => AuditDirections.Unindexed,
+            var _ => throw new UnreachableException()
         };
 
-    /// <summary>Gets the Report group of the selected tab.</summary>
-    private ReportViewModel SelectedReport => ReportFor(SelectedDirection);
+    /// <summary>Gets the Report group of the selected tab, or <see langword="null" /> when the selected tab has no audit.</summary>
+    private ReportViewModel? SelectedReport => SelectedDirection is { } direction ? ReportFor(direction) : null;
 
     /// <summary>Collects every input into a settings record.</summary>
     /// <returns>The current settings.</returns>
-    public AppSettings Snapshot() => UnindexedFiles.ApplyTo(MissingFiles.ApplyTo(ReportLocation.ApplyTo(FileIndexTable.ApplyTo(Database.ApplyTo(AppSettings.Default)))));
+    public AppSettings Snapshot() => UnindexedFiles.ApplyTo(MissingFiles.ApplyTo(ReportLocation.ApplyTo(SqlSetup.ApplyTo(AppSettings.Default))));
 
     /// <summary>
     ///     Re-probes whether the report file exists, for when it may have appeared or vanished outside the application. The probe is debounced and runs off the UI thread, because
@@ -317,8 +313,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 await previous.CancelAsync();
             }
 
-            ReportViewModel report = SelectedReport;
-            ReportPath      path   = report.Current;
+            if (SelectedReport is not { } report)
+            {
+                _reportExists = false;
+
+                ViewReportCommand.NotifyCanExecuteChanged();
+
+                return;
+            }
+
+            ReportPath path = report.Current;
 
             await Task.Delay(ProbeDebounceMilliseconds, cancellationTokenSource.Token);
 
@@ -373,15 +377,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
             AuditFor(direction)
                 .StatusMessage = _lastRunStatus.GetValueOrDefault(direction) ?? (CanStartFor(direction) ? "Ready" : "Enter the required details");
         }
+
+        SqlSetup.Status.StatusMessage = SqlSetup.HasAnyTable ? "Ready" : "Enter the required details";
     }
 
     /// <summary>Gets the Report group of a direction.</summary>
     /// <param name="direction">The audit direction.</param>
     /// <returns>The direction's Report group.</returns>
     /// <remarks>
-    ///     Every direction has a tab. Checklist for adding another: the constructor's tab and Report PropertyChanged subscriptions (<c>OnInputChanged</c> and <c>OnReportChanged</c>
-    ///     ); <see cref="Snapshot" />; <c>LoadAll</c>; <c>ReportFor</c>; <c>AuditFor</c>; <c>SelectedDirection</c>; <c>StartAsync</c> (the run and its pre-flight inputs); and the
-    ///     <c>TabItem</c> in <c>MainWindow.axaml</c>.
+    ///     Every direction has a tab, after the SQL Setup tab, which has no direction. Checklist for adding another: the constructor's tab and Report PropertyChanged
+    ///     subscriptions (<c>OnInputChanged</c> and <c>OnReportChanged</c>); <see cref="Snapshot" />; <c>LoadAll</c>; <c>ReportFor</c>; <c>AuditFor</c>; <c>SelectedDirection</c>;
+    ///     <c>StartAsync</c> (the run and its pre-flight inputs); and the <c>TabItem</c> in <c>MainWindow.axaml</c>.
     /// </remarks>
     private ReportViewModel ReportFor(AuditDirections direction)
         => direction switch
@@ -404,7 +410,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Determines whether Start is available on the selected tab.</summary>
     /// <returns><see langword="true" /> when the selected tab's audit can start.</returns>
-    private bool CanStart() => CanStartFor(SelectedDirection);
+    private bool CanStart() => SelectedDirection is { } direction && CanStartFor(direction);
 
     /// <summary>Determines whether a direction's audit can start: nothing is running or busy, the required inputs are filled in and the report path is complete.</summary>
     /// <param name="direction">The audit direction.</param>
@@ -412,10 +418,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private bool CanStartFor(AuditDirections direction)
         => !IsRunning
            && !_isBusy
-           && !string.IsNullOrWhiteSpace(Database.Server)
-           && !string.IsNullOrWhiteSpace(Database.Database)
-           && !string.IsNullOrWhiteSpace(FileIndexTable.Table)
-           && !string.IsNullOrWhiteSpace(FileIndexTable.PathColumn)
+           && SqlSetup.HasAnyTable
            && ReportFor(direction)
               .Current.IsComplete;
 
@@ -425,7 +428,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Determines whether View Report is available. It reads the cached probe result; the file system is never touched from here.</summary>
     /// <returns><see langword="true" /> when no audit is running and the selected tab's report path is complete and the file exists.</returns>
-    private bool CanViewReport() => !IsRunning && SelectedReport.Current.IsComplete && _reportExists;
+    private bool CanViewReport() => !IsRunning && SelectedReport is { } report && report.Current.IsComplete && _reportExists;
 
     /// <summary>
     ///     Runs the pre-flight checks and the save point, then the audit. The command stays executing for the whole run, which also stops a second Start while the pre-flight
@@ -435,7 +438,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ RelayCommand(CanExecute = nameof(CanStart)) ]
     private async Task StartAsync()
     {
-        AuditDirections  direction = SelectedDirection;
+        if (SelectedDirection is not { } direction)
+        {
+            return;
+        }
+
         AppSettings      settings  = Snapshot();
         PreflightResult? preflight = await _preflight.RunAsync(settings, direction);
 
@@ -573,7 +580,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Opens the selected tab's report in the program Windows associates with it.</summary>
     /// <returns>A task that completes when the report has been opened or the failure has been shown.</returns>
     [ RelayCommand(CanExecute = nameof(CanViewReport)) ]
-    private async Task ViewReportAsync() => await OpenReportAsync(SelectedReport.Current.FullPath);
+    private async Task ViewReportAsync()
+    {
+        if (SelectedReport is { } report)
+        {
+            await OpenReportAsync(report.Current.FullPath);
+        }
+    }
 
     /// <summary>Opens a report in the program Windows associates with it, showing an error dialogue when it cannot be opened.</summary>
     /// <param name="path">The full path of the report.</param>
@@ -687,8 +700,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <param name="settings">The settings to load.</param>
     private void LoadAll(AppSettings settings)
     {
-        Database.Load(settings);
-        FileIndexTable.Load(settings);
+        SqlSetup.Load(settings);
         ReportLocation.Load(settings);
         MissingFiles.Load(settings);
         UnindexedFiles.Load(settings);
@@ -734,6 +746,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Returns every group to its defaults, as if the application had just been launched.</summary>
     private void ResetProject()
     {
+        SelectedTabIndex = 0;
+
         LoadAll(AppSettings.Default);
 
         _projectSettingsService.Reset();

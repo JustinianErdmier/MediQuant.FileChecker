@@ -111,17 +111,15 @@ public static class SettingsStore
                        .Any(property => knownPropertyNames.Contains(property.Name));
     }
 
-    /// <summary>Maps the settings to the file shape. Every member is set, so no <see langword="null" /> is written.</summary>
+    /// <summary>
+    ///     Maps the settings to the file shape. Every member is set but the 2.0.0 keys and an empty ID column, which are left <see langword="null" /> and so not written.
+    /// </summary>
     /// <param name="settings">The settings to map.</param>
     /// <returns>The file shape of the settings.</returns>
     private static ProjectFile ToFile(AppSettings settings)
         => new()
         {
-            Server                  = settings.Server,
-            Database                = settings.Database,
-            Table                   = settings.Table,
-            PathColumn              = settings.PathColumn,
-            IdColumn                = settings.IdColumn,
+            Databases               = [.. settings.Databases.Select(ToFileDatabase)],
             ReportEmptyFiles        = settings.ReportEmptyFiles,
             ProjectFolder           = settings.ProjectFolder,
             ProjectStage            = settings.ProjectStage,
@@ -148,11 +146,7 @@ public static class SettingsStore
 
         return new AppSettings
         {
-            Server                  = file.Server           ?? defaults.Server,
-            Database                = file.Database         ?? defaults.Database,
-            Table                   = file.Table            ?? defaults.Table,
-            PathColumn              = file.PathColumn       ?? defaults.PathColumn,
-            IdColumn                = file.IdColumn         ?? defaults.IdColumn,
+            Databases               = file.Databases is null ? FromLegacy(file) : NormaliseDatabases(file.Databases),
             ReportEmptyFiles        = file.ReportEmptyFiles ?? defaults.ReportEmptyFiles,
             ProjectFolder           = file.ProjectFolder    ?? defaults.ProjectFolder,
             ProjectStage            = file.ProjectStage is { } projectStage && Enum.IsDefined(projectStage) ? projectStage : defaults.ProjectStage,
@@ -166,6 +160,100 @@ public static class SettingsStore
             GroupByFoundExtension   = file.GroupByFoundExtension   ?? defaults.GroupByFoundExtension,
             UnindexedCustomFileName = file.UnindexedCustomFileName ?? defaults.UnindexedCustomFileName
         };
+    }
+
+    /// <summary>Maps one database to the file shape, leaving an empty ID column <see langword="null" />.</summary>
+    /// <param name="database">The database to map.</param>
+    /// <returns>The file shape of the database.</returns>
+    private static ProjectFileDatabase ToFileDatabase(DatabaseSettings database)
+        => new()
+        {
+            Server   = database.Server,
+            Database = database.Database,
+            Tables =
+            [
+                .. database.Tables.Select(table => new ProjectFileTable
+                {
+                    Table      = table.Table,
+                    PathColumn = table.PathColumn,
+                    IdColumn   = table.IdColumn.Length == 0 ? null : table.IdColumn
+                })
+            ]
+        };
+
+    /// <summary>
+    ///     Maps the flat keys of a 2.0.0 project file to the databases list: one database holding one table, or none when every one of its identifying keys is empty.
+    /// </summary>
+    /// <param name="file">The file shape read from disk.</param>
+    /// <returns>The databases that are kept.</returns>
+    private static DatabaseSettings[] FromLegacy(ProjectFile file)
+    {
+        if (string.IsNullOrEmpty(file.Server)
+            && string.IsNullOrEmpty(file.Database)
+            && string.IsNullOrEmpty(file.Table)
+            && string.IsNullOrEmpty(file.PathColumn))
+        {
+            return [];
+        }
+
+        return
+        [
+            new DatabaseSettings(file.Server ?? "", file.Database ?? "", [new TableSettings(file.Table ?? "", file.PathColumn ?? "", file.IdColumn ?? "")])
+        ];
+    }
+
+    /// <summary>
+    ///     Maps the databases of a project file. A null entry is dropped; a null string is empty; a null table list is empty and a null table is dropped; a database with neither
+    ///     server nor database name is dropped, and so is a table with neither table nor path column name. Anything else is kept as written, so that the pre-flight can report a
+    ///     half-filled entry.
+    /// </summary>
+    /// <param name="databases">The databases as read from the file.</param>
+    /// <returns>The databases that are kept.</returns>
+    private static DatabaseSettings[] NormaliseDatabases(ProjectFileDatabase?[] databases)
+    {
+        List<DatabaseSettings> keptDatabases = [];
+
+        foreach (ProjectFileDatabase? database in databases)
+        {
+            if (database is null)
+            {
+                continue;
+            }
+
+            string server       = database.Server   ?? "";
+            string databaseName = database.Database ?? "";
+
+            if (server.Length == 0
+                && databaseName.Length == 0)
+            {
+                continue;
+            }
+
+            List<TableSettings> keptTables = [];
+
+            foreach (ProjectFileTable? table in database.Tables ?? [])
+            {
+                if (table is null)
+                {
+                    continue;
+                }
+
+                string tableName  = table.Table      ?? "";
+                string pathColumn = table.PathColumn ?? "";
+
+                if (tableName.Length == 0
+                    && pathColumn.Length == 0)
+                {
+                    continue;
+                }
+
+                keptTables.Add(new TableSettings(tableName, pathColumn, table.IdColumn ?? ""));
+            }
+
+            keptDatabases.Add(new DatabaseSettings(server, databaseName, [.. keptTables]));
+        }
+
+        return [.. keptDatabases];
     }
 
     /// <summary>
