@@ -280,9 +280,9 @@ mock-up is [`sql-setup-tab.html`](../UserInterfaceDesign/Mockups/sql-setup-tab.h
   **Remove** and **Cancel**. A database with no tables, and a table, are removed without asking, as a folder on the Unindexed tab is.
 - The whole tab is locked while an audit runs and while Start, *Open project...* or *Close project* is busy (§5.8).
 - **Access keys** (the full map is in §11): the two lists take theirs on the header label of their first column, *_Server* (`S`) for the Databases list and *_Table* (`T`) for the
-  Tables list, and the Databases *Add...* and *Edit...* are `D` and `I`. A list is `Focusable` but not a tab stop (`IsTabStop` is false), so an access key can focus it; the list
-  then hands the focus on to its selected row, or to its first row when none is selected, and a list with no row keeps it. The two *Remove* buttons, the Tables *Add...* and
-  *Edit...* and the group headers carry none.
+  Tables list, and the buttons carry keys too: Databases *Add...* `D` (*A_dd...*), *Edit...* `I` (*Ed_it...*) and *Remove* `R`; Tables *Add...* `A`, *Edit...* `E` and *Remove* `M`
+  (*Re_move*). A list is `Focusable` but not a tab stop (`IsTabStop` is false), so an access key can focus it; the list then hands the focus on to its selected row, or to its first
+  row when none is selected, and a list with no row keeps it. Only the group headers carry no key.
 - **Server** and **Database** (each database): required. The connection string is always built as `Data Source=<Server>; Initial Catalog=<Database>; Integrated Security=True;
   TrustServerCertificate=True` (via `SqlConnectionStringBuilder`). There are no user/password fields anywhere, neither in the UI nor in settings.
 - **Table** (each table): required. Accepts `table` or `schema.table`.

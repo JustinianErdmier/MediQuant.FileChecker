@@ -70,7 +70,8 @@ Ledger for [`Docs/Plans/Epic-3-Team-Feedback/milestone-1-sql-setup-tab.md`](../.
 
 - **Task 5 — three-tab screenshots and a driven Alt+letter check.** The window height was set from the controller's measurement and the XAML arithmetic, and the access keys were
   checked by reading every view; a subagent cannot drive the app, so Step 1's screenshots of all three tabs, and an Alt+letter press on each tab, are left to the controller.
-  Revisit: the final whole-branch review.
+  Revisit: the final whole-branch review. The controller then drove the new button keys: Alt+A, Alt+E and Alt+M on the Tables list open Add Table, open Edit Table and remove the
+  table. Not exercised: Alt+R (the Databases *Remove*), which the test tool blocks as a system shortcut.
 
 ## Incidents
 
