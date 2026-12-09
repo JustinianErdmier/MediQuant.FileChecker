@@ -37,6 +37,7 @@
                                  ItemsSource="{Binding Databases}"
                                  SelectedItem="{Binding SelectedDatabase}"
                                  DoubleTapped="OnDatabaseDoubleTapped"
+                                 GotFocus="OnListGotFocus"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  ScrollViewer.VerticalScrollBarVisibility="Visible">
                             <ListBox.Styles>
@@ -104,6 +105,7 @@
                                  ItemsSource="{Binding Tables}"
                                  SelectedItem="{Binding SelectedTable}"
                                  DoubleTapped="OnTableDoubleTapped"
+                                 GotFocus="OnListGotFocus"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  ScrollViewer.VerticalScrollBarVisibility="Visible">
                             <ListBox.Styles>

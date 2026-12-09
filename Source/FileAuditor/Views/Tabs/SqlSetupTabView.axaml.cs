@@ -44,6 +44,29 @@ public partial class SqlSetupTabView : UserControl
         }
     }
 
+    /// <summary>
+    ///     Hands the focus on from a list to one of its rows when the list itself receives it, as an access key does: to the selected row, or to the first when none is selected. A list
+    ///     that holds no row keeps the focus.
+    /// </summary>
+    /// <param name="sender">The list that received the focus.</param>
+    /// <param name="eventArgs">The event data.</param>
+    private static void OnListGotFocus(object? sender, GotFocusEventArgs eventArgs)
+    {
+        try
+        {
+            if (sender is ListBox listBox
+                && ReferenceEquals(eventArgs.Source, listBox)
+                && listBox.ContainerFromIndex(Math.Max(listBox.SelectedIndex, val2: 0)) is { } container)
+            {
+                container.Focus();
+            }
+        }
+        catch (Exception exception)
+        {
+            UnexpectedErrorHandler.ReportRecoverable(exception);
+        }
+    }
+
     /// <summary>Determines whether a tap landed on a row rather than on the list's empty space or its scroll bar.</summary>
     /// <param name="eventArgs">The event data.</param>
     /// <returns><see langword="true" /> when the tap was on a row.</returns>

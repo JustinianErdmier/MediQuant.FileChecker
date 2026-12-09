@@ -21,8 +21,9 @@ Ledger for [`Docs/Plans/Epic-3-Team-Feedback/milestone-1-sql-setup-tab.md`](../.
   header as access text was not read from the package. Cost if wrong: none.
 - **Task 3 — `SelectedDirection` maps index -1 to no direction** (as 0), and throws for anything else. Cost if wrong: none.
 - **Task 3 — Close project and Open project select the SQL Setup tab** (`ResetProject` sets index 0), the controller's ruling on "a new or closed project starts on SQL Setup".
-  Cost if wrong: the user stays on the tab they were on.- **Task 3 — `SelectedReport` is now `ReportViewModel?`** (null on SQL Setup) rather than throwing; every reader
-  null-checks it. `SelectedDirection` is `AuditDirections?` as briefed. Cost if wrong: none.
+  Cost if wrong: the user stays on the tab they were on.
+- **Task 3 — `SelectedReport` is now `ReportViewModel?`** (null on SQL Setup) rather than throwing; every reader
+  null-checks it. Cost if wrong: none.
 - **Task 3 — `global using Avalonia.Input;` added to `GlobalUsings.cs`** for `TappedEventArgs` (the double-tap handlers). Cost if wrong: none.
 - **Task 3 — the window's height was left at 668** (Task 5 re-measures it); with the top row gone the SQL Setup tab shows dead space below the summary until then.
 - **Task 3 — Edit applies in place** (`selected.Server = …`), so each field raises its own change; the dialogue is given every other row, not the edited one, so an unchanged
