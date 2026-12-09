@@ -465,7 +465,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             SetSaveProjectSettings(value: true);
         }
 
-        AuditRequest request = new(settings, reportPath, preflight.PathColumnType);
+        AuditRequest request = new(settings, reportPath, preflight.PathColumnTypes);
 
         AuditRun run;
 

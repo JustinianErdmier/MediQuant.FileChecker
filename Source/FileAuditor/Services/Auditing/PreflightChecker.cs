@@ -135,7 +135,7 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
         // Last, so a Start that would fail for another reason never reaches the database.
         (bool proceed, ErrorOr<(string TypeName, short MaxLength)?>? read) = await ConfirmVarcharAsync(settings);
 
-        return proceed ? new PreflightResult(report, read) : null;
+        return proceed ? new PreflightResult(report, [read]) : null;
     }
 
     /// <summary>

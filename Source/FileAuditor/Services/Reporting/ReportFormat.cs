@@ -82,6 +82,12 @@ public static class ReportFormat
     /// <returns>The line, without trailing white space.</returns>
     public static string Continued(string value) => (new string(c: ' ', LabelWidth) + Flatten(value)).TrimEnd();
 
+    /// <summary>Formats a line at the value column plus extra spaces, such as the second line of a table's entry in the header.</summary>
+    /// <param name="value">The value.</param>
+    /// <param name="extra">How many spaces to indent past the value column.</param>
+    /// <returns>The line, without trailing white space.</returns>
+    public static string Indented(string value, int extra) => (new string(c: ' ', LabelWidth + extra) + Flatten(value)).TrimEnd();
+
     /// <summary>Formats a count with thousands separators, in the invariant culture.</summary>
     /// <param name="value">The count.</param>
     /// <returns>The text, such as <c>48,207</c>.</returns>

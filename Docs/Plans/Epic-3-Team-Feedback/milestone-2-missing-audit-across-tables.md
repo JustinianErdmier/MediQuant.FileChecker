@@ -136,9 +136,9 @@ No behaviour changes yet beyond the error wording; this task gives the later tas
   `PreflightResult(ReportPath ReportPath, IReadOnlyList<ErrorOr<(string TypeName, short MaxLength)?>?> PathColumnTypes)`, element *i* being pre-flight's read for the run's table
   *i* (null when not read). Until Task 3, pre-flight returns a one-element list (its read of the first table), which is table 0 of both directions.
 
-- [ ] **Step 1: Hand the types over per table.** Change `AuditRequest`, `PreflightResult`, `PreflightChecker.RunAsync`'s return (`[read]`), and the `new AuditRequest(...)` in
+- [x] **Step 1: Hand the types over per table.** Change `AuditRequest`, `PreflightResult`, `PreflightChecker.RunAsync`'s return (`[read]`), and the `new AuditRequest(...)` in
   `MainWindowViewModel`. `UnindexedAuditRunner` takes `request.PathColumnTypes?.FirstOrDefault()` in place of `request.PathColumnType`.
-- [ ] **Step 2: Rework `AuditRunner.RunAsync` into the spec's sequence (§3):**
+- [x] **Step 2: Rework `AuditRunner.RunAsync` into the spec's sequence (§3):**
   1. `IReadOnlyList<IndexTarget> targets = IndexTarget.All(settings)`; quote each (`QueryBuilder.QuoteTarget`) and return the first error.
   2. Phase `Counting files...`. For each table in order: its type (`request.PathColumnTypes` element when present and not null, else `IndexTableReader.ReadPathColumnTypeAsync`),
      `PathColumnType.Check(target.DisplayName, …)`, `QueryBuilder.Build`; the first error returns at once. Then, for each table in order, `CountRowsAsync`; the first error
@@ -149,10 +149,10 @@ No behaviour changes yet beyond the error wording; this task gives the later tas
   4. `Classify` takes the table index, that table's `HasIdColumn`, and per-table empty-path state: a `long[]` of counts and a `List<string>?[]` of IDs (null for a table with no
      ID column), both written by the producer only.
   5. The ending is today's: stop, failure, the nothing-read rule (`Distinct is 0 && RowsHandled is 0` over the run) and the report, built with one `AuditedTable` per table.
-- [ ] **Step 3: Write the header's `Tables:` block** (spec §5). Add `ReportFormat.Indented(string value, int extra)`, which puts `value` at the value column plus `extra` spaces
+- [x] **Step 3: Write the header's `Tables:` block** (spec §5). Add `ReportFormat.Indented(string value, int extra)`, which puts `value` at the value column plus `extra` spaces
   and trims the end. The first entry's name is `Labelled("Tables:", …)`, later names `Indented(…, 0)`, every second line `Indented(…, 2)` with `Path column: <column>` padded to
   the longest such part plus `ReportFormat.ColumnGap` before `ID column: …`. `ReportFormat.AddConnectionLines` stays for the Unindexed report.
-- [ ] **Step 4: Repeat the sections per table** (spec §5): for each `AuditedTable` in order, the Missing Files section then the Unverified Files section, a blank line between
+- [x] **Step 4: Repeat the sections per table** (spec §5): for each `AuditedTable` in order, the Missing Files section then the Unverified Files section, a blank line between
   every two sections. Each section takes only the problems whose `TableIndex` is the table's position; the heading is `<title> (<n> · <display name>)`; the empty-path group
   uses the table's `EmptyPaths` and `EmptyPathIds`; file lines and empty-path lines use the table's own ID column. The Summary is unchanged. Check `ReportWriter` writes UTF-8 so
   the middle dot survives.
@@ -164,7 +164,7 @@ No behaviour changes yet beyond the error wording; this task gives the later tas
 - [ ] **Step 6: Verify a refused third table.** Add `dbo.IndexD` (`FilePath`, no ID) to `FileAuditorM2A` and Start: the error dialogue reads `The path column 'FilePath' of
   '(localdb)\MSSQLLocalDB/FileAuditorM2A.dbo.IndexD' is char(50). …` and no report is written (delete the earlier report first, and confirm it is not recreated). Edit the column to
   `NoSuchColumn`: the not-found error names the same table. Remove `IndexD` again. Close the app.
-- [ ] **Step 7: Build clean, record the rulings and the results in the ledger, and commit.** `feat(✨): audit every listed table for missing files and report each one`
+- [x] **Step 7: Build clean, record the rulings and the results in the ledger, and commit.** `feat(✨): audit every listed table for missing files and report each one`
 
 ### Task 3: The varchar warning over every table
 

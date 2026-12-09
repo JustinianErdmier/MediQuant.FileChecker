@@ -52,7 +52,7 @@ public static class UnindexedAuditRunner
             string connectionString = ConnectionStrings.Build(target.Server, target.Database);
 
             // Pre-flight's read, when it made one, so an unreachable server is not waited for twice.
-            ErrorOr<(string TypeName, short MaxLength)?> columnType = request.PathColumnType
+            ErrorOr<(string TypeName, short MaxLength)?> columnType = request.PathColumnTypes?.FirstOrDefault()
                                                                       ?? await IndexTableReader.ReadPathColumnTypeAsync(connectionString,
                                                                                                                         quoted.Value.QuotedTable,
                                                                                                                         quoted.Value.QuotedPathColumn,

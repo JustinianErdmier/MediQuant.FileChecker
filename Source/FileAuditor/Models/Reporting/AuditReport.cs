@@ -12,10 +12,7 @@ namespace FileAuditor.Models.Reporting;
 ///     The Missing and Unverified results only, so a very large run need not keep every Found row in memory. Files checked = <paramref name="FoundCount" /> plus
 ///     the number of problems.
 /// </param>
-/// <param name="EmptyPathIds">
-///     The IDs of the rows whose path is empty that were read before the run ended (for a stopped or failed run, those read so far); <see langword="null" /> when the audit
-///     has no ID column, which the report notes in place of the IDs.
-/// </param>
+/// <param name="Tables">One entry per table of the run, in run order, tables never reached included.</param>
 public sealed record AuditReport(AppSettings                Settings,
                                  DateTime                   StartedUtc,
                                  DateTime                   FinishedUtc,
@@ -24,4 +21,4 @@ public sealed record AuditReport(AppSettings                Settings,
                                  RowCounts                  Counts,
                                  long                       FoundCount,
                                  IReadOnlyList<CheckResult> Problems,
-                                 IReadOnlyList<string>?     EmptyPathIds);
+                                 IReadOnlyList<AuditedTable> Tables);

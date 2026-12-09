@@ -11,14 +11,27 @@ in the plan, what is still outstanding and when to revisit it, and the incidents
 - **Task 1 — the Unindexed audit's errors take the new wording too.** `UnindexedAuditRunner` passes `target.DisplayName` to `PathColumnType.Check`, so a refused or misspelt path
   column reads `The path column '<column>' of '<server>/<database>.<table>' is <type>...` in both directions rather than the Unindexed audit keeping the old text. Cost if
   wrong: the Unindexed audit's two errors would name only the table as typed; one argument per call site reverts it.
+- **Task 2 — the Unindexed audit takes the first element of the per-table types.** `UnindexedAuditRunner` reads `request.PathColumnTypes?.FirstOrDefault()`, which is pre-flight's
+  read of the first table, the table it audits (`IndexTarget.First`). Cost if wrong: if pre-flight's list ever started with another table than `IndexTarget.First`, the Unindexed
+  audit would use the wrong table's type; Task 3 passes `[IndexTarget.First]` for that direction so the two stay the same table.
+- **Task 2 — a short or missing pre-flight list is tolerated.** The run uses `request.PathColumnTypes[i]` only when the list has an element *i* and it is not null; otherwise it
+  reads that table's type itself. Cost if wrong: an extra connection per table when pre-flight's list is short, never a wrong answer.
+- **Task 2 — an empty-path ID list is kept only for a table with an ID column.** `AuditedTable.EmptyPathIds` is null exactly when the table's query has no ID column, so the
+  report's no-ID-column line follows the table's own settings. Cost if wrong: a table with a whitespace-only ID column name is treated as having none, as the old report did.
+- **Task 2 — one table gets the `Tables:` block and the table-titled sections too.** The report's shape does not depend on how many tables the project has, as the spec says.
+  Cost if wrong: a one-table report differs from the 2.0.0 form (`Server:` / `Database:` lines, untitled sections); reverting means a branch in the builder.
+- **Task 2 — `ReportWriter` already writes UTF-8 without a BOM.** Checked, not changed: the middle dot in the headings survives.
 
 ## Plan defects
 
-None yet.
+- **Task 2, the fixture command.** The plan's `sqlcmd ... -v Dir="$env:TEMP\FileAuditorM2" ...` does not work from PowerShell: the argument is split at the drive colon and sqlcmd
+  reports `Invalid argument`, so no database is created. It works through `cmd /c "sqlcmd -S (localdb)\MSSQLLocalDB -E -v Dir=""<folder>"" -i ""<script>"""`. Later fixture
+  runs (Task 3 and the final drop) should use that form.
 
 ## Outstanding
 
-None yet.
+- **Before the milestone's PR:** Task 2 Steps 5 and 6 (the app runs against the LocalDB fixture, including the refused third table) are not yet done; the fixture databases exist
+  (IndexA 6 rows, IndexB 3, IndexC 2) and are to be dropped when verification ends.
 
 ## Incidents
 
