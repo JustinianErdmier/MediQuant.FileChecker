@@ -20,6 +20,8 @@ wrong, the defects found in the plan, what is still outstanding and when to revi
   passed through it becomes a failure, as it did. Cost if wrong: none for the errors that reach it today (query and read errors).
 - **Task 1 — a cancellation checked after the load loop is kept.** The token is tested once more after the last table is read, as before, so a stop that arrives as the last read
   finishes still returns `StoppedBeforeChecking`. Cost if wrong: none.
+- **Task 2 — the Unindexed report's second line is the path column alone.** Without ID columns Path column: <column> is indented two spaces past the value column with no padding,
+  as the brief says. Cost if wrong: a header line a few characters different from what the spec's example shows.
 
 ## Verification
 

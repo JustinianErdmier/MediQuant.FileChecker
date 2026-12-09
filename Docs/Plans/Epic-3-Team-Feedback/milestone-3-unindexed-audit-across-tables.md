@@ -133,11 +133,11 @@ milestone's verification ends.
 - Consumes: `IndexTarget.All`, `ReportFormat.Labelled`, `ReportFormat.Indented(string value, int extra)`.
 - Produces: `ReportFormat.AddTableLines(List<string> lines, IReadOnlyList<IndexTarget> targets, bool includeIdColumns)`.
 
-- [ ] **Step 1: Share the `Tables:` block.** Move `ReportBuilder.AddTables` to `ReportFormat.AddTableLines`. With ID columns it writes exactly what the Missing report has today;
+- [x] **Step 1: Share the `Tables:` block.** Move `ReportBuilder.AddTables` to `ReportFormat.AddTableLines`. With ID columns it writes exactly what the Missing report has today;
   without them each second line is `Path column: <column>` alone, with no padding. `ReportBuilder` passes its tables' targets and `true`; its output must not change by a character.
-- [ ] **Step 2: Use it in the Unindexed report.** `UnindexedReportBuilder.AddHeader` calls it with `IndexTarget.All(settings)` and `false` in place of `AddConnectionLines`.
-- [ ] **Step 3: Remove what is now unused:** `ReportFormat.AddConnectionLines` and `IndexTarget.First`. Confirm no caller is left.
-- [ ] **Step 4: Build clean and commit.** `feat(✨): name every table in the unindexed report`
+- [x] **Step 2: Use it in the Unindexed report.** `UnindexedReportBuilder.AddHeader` calls it with `IndexTarget.All(settings)` and `false` in place of `AddConnectionLines`.
+- [x] **Step 3: Remove what is now unused:** `ReportFormat.AddConnectionLines` and `IndexTarget.First`. Confirm no caller is left.
+- [x] **Step 4: Build clean and commit.** `feat(✨): name every table in the unindexed report`
 - [ ] **Step 5: Verify both reports** (controller). The Unindexed report's header lists IndexA, IndexB and IndexC, each with its `Path column:` line and no ID column, then
   `Folders:`; its Summary matches the screen and only `none.txt` is listed. The Missing report's `Tables:` block still has its aligned `ID column:` parts.
 

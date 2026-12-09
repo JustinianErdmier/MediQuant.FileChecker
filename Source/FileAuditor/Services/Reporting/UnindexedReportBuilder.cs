@@ -49,7 +49,7 @@ public static class UnindexedReportBuilder
         lines.Add(item: "=============================");
         lines.Add(string.Empty);
 
-        ReportFormat.AddConnectionLines(lines, settings);
+        ReportFormat.AddTableLines(lines, IndexTarget.All(settings), includeIdColumns: false);
 
         ScanFolder[] folders = settings.ScanFolders;
 

@@ -132,6 +132,7 @@ public static class UnindexedAuditRunner
         {
             return AuditErrors.StoppedBeforeChecking;
         }
+
         progress.Phase = "Checking files...";
 
         progress.StartScan();

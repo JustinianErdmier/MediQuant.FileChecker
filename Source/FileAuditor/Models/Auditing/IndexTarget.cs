@@ -28,22 +28,4 @@ public sealed record IndexTarget(string Server, string Database, string Table, s
 
         return targets;
     }
-
-    /// <summary>Gets the first table of the first database that has a table.</summary>
-    /// <param name="settings">The settings to read.</param>
-    /// <returns>The target, or a target of five empty strings when no database has a table.</returns>
-    public static IndexTarget First(AppSettings settings)
-    {
-        foreach (DatabaseSettings database in settings.Databases)
-        {
-            if (database.Tables.Length > 0)
-            {
-                TableSettings table = database.Tables[0];
-
-                return new IndexTarget(database.Server, database.Database, table.Table, table.PathColumn, table.IdColumn);
-            }
-        }
-
-        return new IndexTarget(Server: "", Database: "", Table: "", PathColumn: "", IdColumn: "");
-    }
 }
