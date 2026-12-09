@@ -517,13 +517,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         timer.Start();
 
-        string? status        = null;
-        string? error;
-        bool    stopRequested = false;
+        string?     status        = null;
+        RunOutcome? outcome       = null;
+        bool        stopRequested = false;
 
         try
         {
-            (status, error) = await run.ExecuteAsync(cancellationTokenSource.Token);
+            outcome = await run.ExecuteAsync(cancellationTokenSource.Token);
+            status  = outcome.Status;
 
             timer.Stop();
             clock.Stop();
@@ -556,17 +557,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
             IsRunning = false;
         }
 
-        if (error is not null)
+        if (outcome?.Error is { } error)
         {
             await _dialogues.ShowRunFailedAsync(error);
         }
-        // A Stop that arrives once checking is done (while empty paths are read, say) still ends the run as Completed, and Stop and exit cancels the run too; either way the
-        // user is at the window, so the finished dialogue is not shown.
+        // A Stop that arrives once checking is done (while empty paths are read, say, or while the results are saved) still ends the run as Completed, and Stop and exit
+        // cancels the run too; either way the user is at the window, so neither the results-saving error nor the finished dialogue is shown.
         else if (status is "Completed" && !stopRequested)
         {
+            // The saving error comes first and takes the sound and the flash, so they happen once.
+            bool hasSaveError = outcome?.SaveError is not null;
+
+            if (outcome?.SaveError is { } saveError)
+            {
+                await _dialogues.ShowRunFailedAsync(saveError);
+            }
+
             string message = $"{run.FinishedTitle}\n\n{run.FinishedFigures}\n\nThe report was saved to:\n{PathText.Breakable(reportPath.FullPath)}";
 
-            if (await _dialogues.ShowFinishedAsync(message))
+            if (await _dialogues.ShowFinishedAsync(message, requestAttention: !hasSaveError))
             {
                 await OpenReportAsync(reportPath.FullPath);
             }

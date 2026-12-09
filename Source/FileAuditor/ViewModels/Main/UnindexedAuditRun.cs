@@ -27,7 +27,7 @@ public sealed class UnindexedAuditRun(UnindexedAuditViewModel audit, AuditReques
     public override void Update(TimeSpan elapsed, bool isFinished) => audit.Update(_progress, elapsed, isFinished);
 
     /// <inheritdoc />
-    protected override async Task<(string Status, string? Error)> RunAsync(CancellationToken cancellationToken)
+    protected override async Task<RunOutcome> RunAsync(CancellationToken cancellationToken)
     {
         ErrorOr<UnindexedReport> outcome = await UnindexedAuditRunner.RunAsync(request, _progress, cancellationToken);
 

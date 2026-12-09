@@ -23,6 +23,12 @@ defects found in the plan, what is still outstanding and when to revisit it, and
   [_DMS_].[FileAuditResults] WITH (TABLOCKX, HOLDLOCK);`, so the lock is held until the transaction ends. A command's cancellation interrupts a lock wait at once, but
   `SqlBulkCopy.WriteToServerAsync` only checks the token between rows, so a Stop would otherwise do nothing for up to 120 s while the copy waits on another session's lock.
   Cost if wrong: other sessions that read or write the results table wait for it while a run's rows are written; removing the statement restores the old behaviour.
+- **Task 2 - the saving error is built in `MissingAuditRun`, not the window.** `RunOutcome.SaveError` holds the finished dialogue text (opening line, each failed database's
+  `DisplayName` and the writer's whole message, closing line, one blank line between each). Cost if wrong: moving the text to the window is a small move.
+- **Task 2 - `ResultRows.Build` is not guarded.** Only the writes catch their failures; if `Build` itself threw, the exception would reach `AuditRun.ExecuteAsync` and the run
+  would read `Failed`. `Build` is pure over an in-memory report, so none is expected. Cost if wrong: a completed run shown as failed by a bug in `Build`.
+- **Task 2 - the saving error is shown only when no Stop was requested.** It sits inside the existing `Completed && !stopRequested` branch, so a Stop that arrives after a
+  database failed also drops that database's error. Cost if wrong: a failed database goes unreported when the user stops later in the same save.
 
 ## Verification
 

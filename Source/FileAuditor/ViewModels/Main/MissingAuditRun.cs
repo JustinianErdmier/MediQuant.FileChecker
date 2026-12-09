@@ -24,10 +24,73 @@ public sealed class MissingAuditRun(AuditViewModel audit, AuditRequest request) 
     public override void Update(TimeSpan elapsed, bool isFinished) => audit.Update(_progress, elapsed, isFinished);
 
     /// <inheritdoc />
-    protected override async Task<(string Status, string? Error)> RunAsync(CancellationToken cancellationToken)
+    protected override async Task<RunOutcome> RunAsync(CancellationToken cancellationToken)
     {
         ErrorOr<AuditReport> outcome = await AuditRunner.RunAsync(request, _progress, cancellationToken);
 
-        return outcome.IsError ? DescribeError(outcome.FirstError) : DescribeResult(outcome.Value.Result, outcome.Value.FailureMessage);
+        if (outcome.IsError)
+        {
+            return DescribeError(outcome.FirstError);
+        }
+
+        AuditReport report    = outcome.Value;
+        RunOutcome  described = DescribeResult(report.Result, report.FailureMessage);
+
+        // Only a completed run saves: the results table has no column to tell a part-way run's rows from a complete run's.
+        if (report.Result is not AuditResultKinds.Completed)
+        {
+            return described;
+        }
+
+        return described with
+        {
+            SaveError = await SaveResultsAsync(report, cancellationToken)
+        };
+    }
+
+    /// <summary>Adds the report's problem files to the results table of each database they came from, trying every database even when one fails.</summary>
+    /// <param name="report">The completed audit.</param>
+    /// <param name="cancellationToken">Stops the saving; the database being written rolls back and the ones not yet written are skipped.</param>
+    /// <returns>
+    ///     The message for the dialogue naming the databases that could not be saved; <see langword="null" /> when all were saved, when there was nothing to save or when the
+    ///     saving was stopped.
+    /// </returns>
+    private async Task<string?> SaveResultsAsync(AuditReport report, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<DatabaseResults> databases = ResultRows.Build(report);
+
+        if (databases.Count is 0)
+        {
+            return null;
+        }
+
+        _progress.Phase = "Saving results...";
+
+        List<string> failures = [];
+
+        try
+        {
+            foreach (DatabaseResults results in databases)
+            {
+                ErrorOr<Success> written = await ResultsTableWriter.WriteAsync(results, cancellationToken);
+
+                if (written.IsError)
+                {
+                    failures.Add($"{results.DisplayName}\n{written.FirstError.Description}");
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The user asked for the stop, so a failure before it is not worth a dialogue.
+            return null;
+        }
+
+        if (failures.Count is 0)
+        {
+            return null;
+        }
+
+        return $"The audit's results could not be saved to the results table of:\n\n{string.Join(separator: "\n\n", failures)}\n\nThe audit report was written and is complete.";
     }
 }

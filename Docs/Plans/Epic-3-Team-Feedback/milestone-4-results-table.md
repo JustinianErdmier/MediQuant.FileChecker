@@ -149,14 +149,14 @@ Expected on screen: Total files 25,014, Distinct 25,008, Duplicates 1, Skipped 1
     subclasses return it.
   - `DialogueService.ShowFinishedAsync(string message, bool requestAttention)`.
 
-- [ ] **Step 1: Replace the tuple with `RunOutcome`.** No behaviour changes; the Unindexed run never sets `SaveError`.
-- [ ] **Step 2: Save in `MissingAuditRun.RunAsync`**, only when the report's `Result` is `Completed`. With no `DatabaseResults`, do nothing. Otherwise set the phase `Saving
+- [x] **Step 1: Replace the tuple with `RunOutcome`.** No behaviour changes; the Unindexed run never sets `SaveError`.
+- [x] **Step 2: Save in `MissingAuditRun.RunAsync`**, only when the report's `Result` is `Completed`. With no `DatabaseResults`, do nothing. Otherwise set the phase `Saving
   results...` and write each database in turn, trying the rest when one fails. `OperationCanceledException` ends the saving with no `SaveError`, dropping any failure before it.
   Otherwise, when any failed, `SaveError` is the dialogue text from Global Constraints. The status is `Completed` in every case.
-- [ ] **Step 3: Show it in `MainWindowViewModel.RunAuditAsync`.** In the branch that shows the finished dialogue (status `Completed`, no Stop requested), first show `SaveError`,
+- [x] **Step 3: Show it in `MainWindowViewModel.RunAuditAsync`.** In the branch that shows the finished dialogue (status `Completed`, no Stop requested), first show `SaveError`,
   when there is one, with `ShowRunFailedAsync`. The finished dialogue follows as usual, with `requestAttention` false when the error dialogue came first, so the sound and flash
   happen once.
-- [ ] **Step 4: Build clean and commit.** `feat(✨): save the missing files audit's results to each database`
+- [x] **Step 4: Build clean and commit.** `feat(✨): save the missing files audit's results to each database`
 - [ ] **Step 5: Create the fixture and enter the project** (controller).
 - [ ] **Step 6: Verify a run** (controller). The expected figures and rows above. In `FileAuditorM4A`: both IDs of `gone.txt`; `Missing — Empty` for `4`; `Unverified — Invalid
   characters in path` for `8`; three empty-path rows with a `NULL` path and the IDs `5`, `NULL` and blank; `nullid.txt` and `gone2.txt` with a `NULL` ID; `AuditStage` `NULL`. Both
