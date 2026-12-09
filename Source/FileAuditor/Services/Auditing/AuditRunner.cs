@@ -54,7 +54,7 @@ public static class AuditRunner
             }
 
             // The type check only; the Missing Files audit converts nothing.
-            ErrorOr<string?> typeCheck = PathColumnType.Check(target.Table, target.PathColumn, columnType.Value);
+            ErrorOr<string?> typeCheck = PathColumnType.Check(target.DisplayName, target.PathColumn, columnType.Value);
 
             if (typeCheck.IsError)
             {
@@ -266,7 +266,7 @@ public static class AuditRunner
             return ValueTask.CompletedTask;
         }
 
-        if (!seen.Add(row.Path, row.Id, hasIdColumn))
+        if (!seen.Add(tableIndex: 0, row.Path, row.Id, hasIdColumn))
         {
             progress.AddDuplicate();
 

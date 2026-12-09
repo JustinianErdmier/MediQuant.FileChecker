@@ -189,7 +189,7 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
 
             found = read.Value.Value;
 
-            ErrorOr<string?> typeCheck = PathColumnType.Check(target.Table, target.PathColumn, found);
+            ErrorOr<string?> typeCheck = PathColumnType.Check(target.DisplayName, target.PathColumn, found);
 
             // Null is nvarchar; an error is a refused type, which the run reports.
             if (typeCheck.IsError

@@ -63,7 +63,7 @@ public static class UnindexedAuditRunner
                 return columnType.Errors;
             }
 
-            ErrorOr<string?> convertTo = PathColumnType.Check(target.Table, target.PathColumn, columnType.Value);
+            ErrorOr<string?> convertTo = PathColumnType.Check(target.DisplayName, target.PathColumn, columnType.Value);
 
             if (convertTo.IsError)
             {

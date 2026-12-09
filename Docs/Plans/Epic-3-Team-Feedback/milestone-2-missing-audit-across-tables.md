@@ -108,16 +108,16 @@ No behaviour changes yet beyond the error wording; this task gives the later tas
   column, string table, string type)` and `SqlErrors.PathColumnNotFound(string column, string table)`, `table` being a display name; `PathColumnType.Check(string tableName, string
   column, (string TypeName, short MaxLength)? found)`, `tableName` being the display name; `PathKeySet.Add(int tableIndex, string path, string? id, bool hasIdColumn)`.
 
-- [ ] **Step 1: Create the ledger** with the four headings CLAUDE.md requires (Rulings, Plan defects, Outstanding, Incidents) and register it in the `.slnx` after the milestone 1
+- [x] **Step 1: Create the ledger** with the four headings CLAUDE.md requires (Rulings, Plan defects, Outstanding, Incidents) and register it in the `.slnx` after the milestone 1
   ledger.
-- [ ] **Step 2: Add `DisplayName` and `All` to `IndexTarget`.** Update the type's summary: it is one file index table a run audits, no longer "the one".
-- [ ] **Step 3: Reword the two errors** to the copy in Global Constraints, with the parameters above, and rename `PathColumnType.Check`'s `table` parameter to `tableName`.
+- [x] **Step 2: Add `DisplayName` and `All` to `IndexTarget`.** Update the type's summary: it is one file index table a run audits, no longer "the one".
+- [x] **Step 3: Reword the two errors** to the copy in Global Constraints, with the parameters above, and rename `PathColumnType.Check`'s `table` parameter to `tableName`.
   Every caller passes `target.DisplayName`: `AuditRunner`, `UnindexedAuditRunner` and `PreflightChecker.ConfirmVarcharAsync`. The Unindexed audit's errors take the new wording
   too, so both directions word them alike (record the ruling).
-- [ ] **Step 4: Put the table into `PathKeySet`'s key.** `PrefixLength` becomes 5: the table index as two characters (`tableIndex & 0xFFFF`, `tableIndex >>> 16`), then the path's
+- [x] **Step 4: Put the table into `PathKeySet`'s key.** `PrefixLength` becomes 5: the table index as two characters (`tableIndex & 0xFFFF`, `tableIndex >>> 16`), then the path's
   length as two characters, then the ID flag, then the text as today. Update the remarks: the same path in two tables gives two keys. `AuditRunner` passes `0` until Task 2.
-- [ ] **Step 5: Build.** `dotnet build MediQuant.FileAuditor.slnx` → 0 errors, no new warnings.
-- [ ] **Step 6: Commit.** `refactor(♻️): name the table in path column errors and key paths by table`
+- [x] **Step 5: Build.** `dotnet build MediQuant.FileAuditor.slnx` → 0 errors, no new warnings.
+- [x] **Step 6: Commit.** `refactor(♻️): name the table in path column errors and key paths by table`
 
 ### Task 2: One run over every table, reported table by table
 
