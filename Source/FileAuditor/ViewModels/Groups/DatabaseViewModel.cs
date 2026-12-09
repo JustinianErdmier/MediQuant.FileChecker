@@ -20,40 +20,14 @@ public sealed partial class DatabaseViewModel : ObservableObject
     [ ObservableProperty ]
     public partial string Server { get; set; } = string.Empty;
 
-    /// <summary>Copies this group's inputs into the given settings: the server and database of the first database that has a table.</summary>
+    /// <summary>Copies this group's inputs into the given settings: the server and database of the single database, which is created when absent.</summary>
     /// <param name="settings">The settings to start from.</param>
     /// <returns>A copy of <paramref name="settings" /> carrying this group's inputs.</returns>
     public AppSettings ApplyTo(AppSettings settings)
     {
-        DatabaseSettings[] databases = [.. settings.Databases];
-        int                index     = Array.FindIndex(databases, database => database.Tables.Length > 0);
+        DatabaseSettings current = settings.Databases.Length > 0 ? settings.Databases[0] : new DatabaseSettings(Server: "", Database: "", []);
 
-        if (index < 0 && databases.Length > 0)
-        {
-            index = 0;
-        }
-
-        bool isBlank = string.IsNullOrEmpty(Server) && string.IsNullOrEmpty(Database);
-
-        if (index < 0)
-        {
-            return isBlank ? settings : settings with { Databases = [new DatabaseSettings(Server, Database, [])] };
-        }
-
-        DatabaseSettings updated = databases[index] with
-        {
-            Server = Server,
-            Database = Database
-        };
-
-        if (isBlank && updated.Tables.Length == 0)
-        {
-            return settings with { Databases = [.. databases.Where((_, position) => position != index)] };
-        }
-
-        databases[index] = updated;
-
-        return settings with { Databases = databases };
+        return settings with { Databases = [current with { Server = Server, Database = Database }] };
     }
 
     /// <summary>Sets this group's inputs from the given settings.</summary>
