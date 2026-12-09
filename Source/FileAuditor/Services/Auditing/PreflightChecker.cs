@@ -12,7 +12,7 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
     private static readonly TimeSpan VarcharLookupTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    ///     Runs the checks in order: identifiers, the two reports' custom names, the Unindexed direction's folders and file types, custom file name, custom location form, report
+    ///     Runs the checks in order: the database list (empty databases, missing names, identifiers), the two reports' custom names, the Unindexed direction's folders and file types, custom file name, custom location form, report
     ///     folder, existing report, then the varchar path column warning (last, and only while it is unanswered for the current column).
     /// </summary>
     /// <param name="settings">The settings to audit with.</param>
@@ -23,12 +23,11 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
     /// </returns>
     public async Task<PreflightResult?> RunAsync(AppSettings settings, AuditDirections direction)
     {
-        IndexTarget         target = IndexTarget.First(settings);
-        ErrorOr<AuditQuery> query  = QueryBuilder.Build(target.Table, target.PathColumn, target.IdColumn);
+        string? listProblem = FindDatabaseListProblem(settings.Databases);
 
-        if (query.IsError)
+        if (listProblem is not null)
         {
-            await dialogues.ShowErrorAsync(query.FirstError.Description);
+            await dialogues.ShowErrorAsync(listProblem);
 
             return null;
         }
@@ -328,6 +327,60 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
         projectSettingsService.OverlapConfirmed = true;
 
         return true;
+    }
+
+    /// <summary>Finds the first problem with the database list: a database with no tables, one with no server or database name, then a table whose identifiers are refused.</summary>
+    /// <param name="databases">The databases and tables to audit.</param>
+    /// <returns>The message to show, or <see langword="null" /> when every database and table is usable.</returns>
+    private static string? FindDatabaseListProblem(DatabaseSettings[] databases)
+    {
+        if (databases.Length is 0)
+        {
+            // Nothing to audit: the empty table name gets the same message an empty Table field always did.
+            ErrorOr<AuditQuery> empty = QueryBuilder.Build(table: "", pathColumn: "", idColumn: "");
+
+            return empty.IsError ? empty.FirstError.Description : "Add a database and a table on the SQL Setup tab.";
+        }
+
+        foreach (DatabaseSettings database in databases)
+        {
+            if (database.Tables.Length is 0)
+            {
+                return $"The database '{TrimmedName(database)}' has no tables. Add a table to it or remove it.";
+            }
+        }
+
+        foreach (DatabaseSettings database in databases)
+        {
+            if (database.Server.Trim().Length is 0
+                || database.Database.Trim().Length is 0)
+            {
+                return $"A database in the list has no server or no database name: '{TrimmedName(database)}'.";
+            }
+        }
+
+        foreach (DatabaseSettings database in databases)
+        {
+            foreach (TableSettings table in database.Tables)
+            {
+                ErrorOr<AuditQuery> query = QueryBuilder.Build(table.Table, table.PathColumn, table.IdColumn);
+
+                if (query.IsError)
+                {
+                    return $"{query.FirstError.Description}\n\nDatabase: {TrimmedName(database)}\nTable: {table.Table.Trim()}";
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Gets a database's server and name, trimmed, separated by a slash.</summary>
+    /// <param name="database">The database.</param>
+    /// <returns>The text to show in a message.</returns>
+    private static string TrimmedName(DatabaseSettings database)
+    {
+        return $"{database.Server.Trim()}/{database.Database.Trim()}";
     }
 
     /// <summary>Finds the first problem with the folder list.</summary>

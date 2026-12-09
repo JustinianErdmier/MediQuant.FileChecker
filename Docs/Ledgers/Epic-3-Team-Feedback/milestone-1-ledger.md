@@ -30,6 +30,10 @@ Ledger for [`Docs/Plans/Epic-3-Team-Feedback/milestone-1-sql-setup-tab.md`](../.
   edit is accepted.
 - **Task 3 — double-tap edits only when the tap lands on a row** (`ListBoxItem` ancestor), so double-clicking empty list space does nothing.
 
+- **Task 4 — an empty database list.** The brief's checks all iterate the list, so no databases would pass them all and reach the report checks with an empty target.
+  Pre-flight now shows the empty-table error `QueryBuilder.Build` gives for blank names (the same message an empty Table field always produced). Cost if wrong: the wording
+  for a project with no databases differs from what the spec may later want; milestones 2-3 will revisit.
+
 ## Plan defects
 
 None found so far.

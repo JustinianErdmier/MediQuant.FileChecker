@@ -241,7 +241,7 @@ can be verified before the new tab exists.
 **Interfaces:**
 - Consumes: `AppSettings.Databases`, `DatabaseSettings.DisplayName`, `IndexTarget` (Task 1); `QueryBuilder.Build`.
 
-- [ ] **Step 1: Replace the single `QueryBuilder.Build` check at the top of `RunAsync`** with checks over the list, before everything else, the first failure shown in the error
+- [x] **Step 1: Replace the single `QueryBuilder.Build` check at the top of `RunAsync`** with checks over the list, before everything else, the first failure shown in the error
   dialogue and stopping the Start:
   1. For each database in order: no tables → `The database '<server>/<database>' has no tables. Add a table to it or remove it.` (values trimmed).
   2. For each database in order: an empty server or database → `A database in the list has no server or no database name: '<server>/<database>'.`
@@ -249,11 +249,11 @@ can be verified before the new tab exists.
      `Database: <server>/<database>` and `Table: <table>` on two lines.
   The rest of `RunAsync` is unchanged and keeps using `IndexTarget.First(settings)`.
 
-- [ ] **Step 2: Verify.** Build. With hand-written project files in a scratch folder: a database with `"Tables": []` beside one with a table → Start shows the empty-database error
+- [x] **Step 2: Verify.** Build. With hand-written project files in a scratch folder: a database with `"Tables": []` beside one with a table → Start shows the empty-database error
   naming it; a table with `"Table": "a.b.c"` → the identifier error with the `Database:` and `Table:` lines; a valid list → Start reaches the report checks as before. Close the
   app.
 
-- [ ] **Step 3: Commit** `feat(✨): check every listed database and table before an audit starts`.
+- [x] **Step 3: Commit** `feat(✨): check every listed database and table before an audit starts`.
 
 ### Task 5: Window height, access keys and the SDD
 
