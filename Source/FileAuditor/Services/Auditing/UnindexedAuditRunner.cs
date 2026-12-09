@@ -13,8 +13,9 @@ public static class UnindexedAuditRunner
     /// <returns>
     ///     The report that was written for a completed or stopped audit; a <c>Sql.PathColumnNotFound</c> or <c>Sql.PathColumnUnsupported</c> error when the path column of any
     ///     table is missing or is neither <c>nvarchar</c> nor <c>varchar</c> (checked for every table before any path is read); a SQL error naming the table when reading its
-    ///     column type or its paths failed, after which the tables that follow are not read; <see cref="AuditErrors.StoppedBeforeChecking" /> when stopped while the index was
-    ///     loading; or <c>Report.Unwritable</c> when the report could not be written.
+    ///     column type or its paths failed, after which the tables that follow are not read; <c>Audit.ReadFailed</c> naming the table when reading its paths failed for a reason
+    ///     that is not a SQL error (a dropped connection, an I/O fault); <see cref="AuditErrors.StoppedBeforeChecking" /> when stopped while the index was loading; or
+    ///     <c>Report.Unwritable</c> when the report could not be written.
     /// </returns>
     public static async Task<ErrorOr<UnindexedReport>> RunAsync(AuditRequest request, UnindexedProgress progress, CancellationToken cancellationToken)
     {
@@ -105,16 +106,26 @@ public static class UnindexedAuditRunner
             {
                 progress.Phase = targets.Count is 1 ? "Loading the index..." : $"Loading the index (table {index + 1} of {targets.Count})...";
 
-                ErrorOr<Success> loaded = await IndexTableReader.ReadPathsAsync(connectionStrings[index],
-                                                                                queries[index],
-                                                                                path =>
-                                                                                {
-                                                                                    if (paths.Add(path))
-                                                                                    {
-                                                                                        progress.RecordIndexPath();
-                                                                                    }
-                                                                                },
-                                                                                cancellationToken);
+                ErrorOr<Success> loaded;
+
+                try
+                {
+                    loaded = await IndexTableReader.ReadPathsAsync(connectionStrings[index],
+                                                                   queries[index],
+                                                                   path =>
+                                                                   {
+                                                                       if (paths.Add(path))
+                                                                       {
+                                                                           progress.RecordIndexPath();
+                                                                       }
+                                                                   },
+                                                                   cancellationToken);
+                }
+                catch (Exception exception) when (exception is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
+                {
+                    // A failure that is not a SQL error (a dropped connection, an I/O fault): reported like one, naming the table, as the indexed audit does.
+                    loaded = SqlErrors.WithTable(AuditErrors.ReadFailed(exception.Message), targets[index]);
+                }
 
                 // The first table that fails ends the run; the tables after it are not read.
                 if (loaded.IsError)

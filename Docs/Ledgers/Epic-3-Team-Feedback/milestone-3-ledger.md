@@ -21,6 +21,10 @@ wrong, the defects found in the plan, what is still outstanding and when to revi
 - **Task 1 — a cancellation checked after the load loop is kept.** The token is tested once more after the last table is read, as before, so a stop that arrives as the last read
   finishes still returns `StoppedBeforeChecking`. Cost if wrong: none.
 
+- **Final review — a path read's non-SQL failure names the table.** An exception from `ReadPathsAsync` that is not a SQL error (a dropped connection's
+  `InvalidOperationException`, an `IOException`, an `OperationCanceledException` with no Stop) becomes `Audit.ReadFailed` through `SqlErrors.WithTable`, as `AuditRunner` does,
+  and a Stop still reaches the outer handler. The type lookup is left as it was. Cost if wrong: a one-catch removal; without it such a failure escapes the runner unnamed.
+
 ## Verification
 
 - **Task 1, Steps 1 to 5:** `dotnet build MediQuant.FileAuditor.slnx` finished with 0 warnings and 0 errors.
@@ -38,7 +42,7 @@ wrong, the defects found in the plan, what is still outstanding and when to revi
 
 ## Plan defects
 
-None yet.
+None.
 
 ## Outstanding
 
@@ -46,6 +50,7 @@ None yet.
   manual check.
 - **For the user to judge:** a path stored with a leading space is *Indexed* by the Unindexed audit, which trims, but *Invalid characters in path* in the Missing Files audit, which
   does not (SDD §6.2, §6.5.2); an existing design difference between the two audits.
+- **For milestone 6:** `Docs/UserGuide.md` still shows the old report headers; milestone 6 covers the guide.
 
 ## Incidents
 

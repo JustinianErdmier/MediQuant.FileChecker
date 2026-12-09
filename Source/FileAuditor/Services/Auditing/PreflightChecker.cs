@@ -1,8 +1,8 @@
 namespace FileAuditor.Services.Auditing;
 
 /// <summary>
-///     The checks that run when Start is pressed, before the run starts. They touch the database only for the one path column type lookup behind the varchar warning. Each failure
-///     or declined confirmation is explained in a dialogue.
+///     The checks that run when Start is pressed, before the run starts. They touch the database only for the path column type lookup of each table behind the varchar warning.
+///     Each failure or declined confirmation is explained in a dialogue.
 /// </summary>
 /// <param name="dialogues">Shows the errors and confirmations.</param>
 /// <param name="projectSettingsService">Remembers which warnings were answered Continue this session.</param>
@@ -329,7 +329,9 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
         return false;
     }
 
-    /// <summary>Asks the user to confirm each type-list oddity that has not already been confirmed this session: a type that matches every file, and a type in both lists.</summary>
+    /// <summary>
+    ///     Asks the user to confirm each type-list oddity that has not already been confirmed this session: a type that matches every file, and a type in both lists.
+    /// </summary>
     /// <param name="include">The normalised File types entries.</param>
     /// <param name="exclude">The normalised Exclude entries.</param>
     /// <returns><see langword="true" /> when every needed confirmation was given; <see langword="false" /> when the user declined one.</returns>

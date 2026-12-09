@@ -9,7 +9,7 @@ usually an ID). **File Auditor** confirms that every file the index table points
 project's version-control repository as a record of the audit.
 
 Milestone 4 adds the reverse question as a second **direction**: *is every file on disk in the index table?* The **unindexed files audit** walks one or more folders and reports
-every document whose full path is not in an index table's path column. With several index tables (the SQL Setup tab, §5.1), in several databases or on several servers, both
+every document whose full path is not in any index table's path column. With several index tables (the SQL Setup tab, §5.1), in several databases or on several servers, both
 directions cover every listed table and stay exact mirrors of each other: a file on disk is *indexed* when at least one table holds its path, and *unindexed* only when none does.
 The two directions share the window's inputs and the report location, each has its own tab (§5) and each writes its own report (§7).
 
@@ -875,7 +875,8 @@ Status `Checking files...`.
   the walk has finished but before the run reads its stop request produces a *Stopped by user* report for a complete walk; this is cosmetic.
 - **SQL failure** while loading the index (connection, timeout; a bad table or path column, or a path column that is neither `nvarchar` nor `varchar`, gets the errors of §6.2): an
   error dialogue, and no report, since nothing has been walked. A SQL error names the table, as §6.4 says: SQL Server's message, a blank line, then `Table:
-  <server>/<database>.<table>`. **Report write failure:** an error dialogue.
+  <server>/<database>.<table>`. A failure of the path read that is not a SQL error (a dropped connection, an I/O fault) is reported the same way, as `Audit.ReadFailed` naming the
+  table, as the Missing Files audit does (§6.4). **Report write failure:** an error dialogue.
 - **What follows the run** is as in §6.4, with the first line `The Unindexed Files audit has finished.` and the figures line `Unindexed: <n>    Unverified: <u>` (four spaces
   between the two, each as the Audit group shows it at the end of the run). Stop, before or after the walk, shows nothing new; a failure gets the error sound and the flash.
 - **Closing the window mid-run** asks the question of §6.4; *Yes* stops the run as above (no report if the index was still loading) and exits.
@@ -1490,22 +1491,23 @@ every table that the SQL Setup tab lists, so the two audits are exact mirrors of
 
 Settled with the user: the two audits stay exact mirrors, so a file on disk is *indexed* when at least one table, in any listed database, holds its path, and *unindexed* only when
 none does (§1); every folder is checked against every table, and the user does not choose which tables a folder is checked against, because that would break the symmetry of the two
-audits and defeat their purpose (§6.5.2). Claude weighed no approaches, since one set filled from every table is the only design that keeps the audit a mirror of the Missing Files
-audit and leaves the walk untouched.
+audits and defeat their purpose (§6.5.2).
 
-Decided by Claude, for the user to check: the status reads `Loading the index (table <i> of <n>)...` with several tables, as the Missing Files status does (§5.5); the path column
-type of every table is read, in list order, before any path is loaded, so a refused or missing column fails the run before anything loads (§6.5.2); each table is then read in list
-order with the statement built from its own names, with the same prefix filter and a `varchar` conversion decided from that table's column type, into the one `IndexPathSet`, whose
-key has no table in it (§6.5.2); *Index paths* is the distinct keys in that set, so a path held by two tables counts once, and it counts up live across the tables (§5.4a); a stop
-or a failure while any table loads writes no report and leaves the partial *Index paths* on screen (§6.5.4); the varchar warning looks at every table for both audits, so the
-Unindexed audit no longer looks at only its first table (§6.1); the report's header names every table in a `Tables:` block in place of the `Server:`, `Database:`, `Table:` and
-`Path column:` lines, each entry named as in the Missing Files report and carrying its path column alone, since there is no ID column line (§7.1); and the stopgap is removed, so
+Decided by Claude, for the user to check: Claude weighed no approaches, since one set filled from every table is the only design that keeps the audit a mirror of the Missing Files
+audit and leaves the walk untouched; the status reads `Loading the index (table <i> of <n>)...` with several tables, as the Missing Files status does (§5.5); the path column type
+of every table is read, in list order, before any path is loaded, so a refused or missing column fails the run before anything loads (§6.5.2); each table is then read in list order
+with the statement built from its own names, with the same prefix filter and a `varchar` conversion decided from that table's column type, into the one `IndexPathSet`, whose key
+has no table in it (§6.5.2); *Index paths* is the distinct keys in that set, so a path held by two tables counts once, and it counts up live across the tables (§5.4a); a stop or a
+failure while any table loads writes no report and leaves the partial *Index paths* on screen (§6.5.4); the varchar warning looks at every table for both audits, so the Unindexed
+audit no longer looks at only its first table (§6.1); the report's header names every table in a `Tables:` block in place of the `Server:`, `Database:`, `Table:` and `Path column:`
+lines, each entry named as in the Missing Files report and carrying its path column alone, since there is no ID column line (§7.1); and the stopgap is removed, so
 `IndexTarget.First` is gone and nothing audits only the first table (§9).
 
 Decided while building (the milestone's ledger, [`milestone-3-ledger.md`](../Ledgers/Epic-3-Team-Feedback/milestone-3-ledger.md), records each with what it costs if wrong): a SQL
-error met while a table's column type or paths load names the table, through `SqlErrors.WithTable`, as the Missing Files audit's do (§6.5.4); the status while the column types are
-checked stays `Loading the index...`, since it has no table number until the paths are read (§5.5); `SqlErrors.WithTable` is the Missing Files runner's private method made public
-and keeps its behaviour, a failure with the same code (§9); and a stop that arrives as the last table finishes loading still ends the run before the walk, as before.
+error met while a table's column type or paths load names the table, through `SqlErrors.WithTable`, as the Missing Files audit's do (§6.5.4); a failure of the path read that is not
+a SQL error is reported as `Audit.ReadFailed` naming the table, as the Missing Files audit does, while a Stop still ends the run as a stop (§6.5.4); the status while the column
+types are checked stays `Loading the index...`, since it has no table number until the paths are read (§5.5); `SqlErrors.WithTable` is the Missing Files runner's private method
+made public and keeps its behaviour, a failure with the same code (§9); and a stop that arrives as the last table finishes loading still ends the run before the walk, as before.
 
 ## 11. Left to the builder
 
