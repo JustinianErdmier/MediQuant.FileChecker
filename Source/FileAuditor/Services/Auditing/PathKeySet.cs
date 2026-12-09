@@ -3,7 +3,7 @@ namespace FileAuditor.Services.Auditing;
 /// <summary>The paths (or path and ID pairs) the Missing Files audit has seen, per table, kept as 128-bit hashes so that millions of rows cost about 48 bytes each.</summary>
 /// <remarks>
 ///     A key is the MD5 hash of the table's index in the run's table list, then the path with trailing spaces (U+0020 only) removed and upper-cased in the invariant culture,
-///     followed, when the audit has an ID column, by the ID as it was read. The same path in two tables gives two keys, so it is never a duplicate across tables. Case is ignored
+///     followed, when the table has an ID column, by the ID as it was read. The same path in two tables gives two keys, so it is never a duplicate across tables. Case is ignored
 ///     because Windows paths are case-insensitive; trailing spaces are ignored because Windows strips them from a path. Nothing else is trimmed, so a path with a leading space
 ///     or a trailing tab is its own key and is checked. The table index, the path's length and a flag for the ID are hashed ahead of the text so that no two different (table,
 ///     path, ID) triples share the hashed text (<c>"a"</c> with <c>"bc"</c> against <c>"ab"</c> with <c>"c"</c>). MD5 is used for its speed and even spread, not for security; at

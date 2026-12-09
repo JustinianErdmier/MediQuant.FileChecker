@@ -30,6 +30,11 @@ in the plan, what is still outstanding and when to revisit it, and the incidents
 - **Task 4 — the SDD's report example has three tables that add up.** Its Summary (124,500 / 98,200 / 24,750 / 97,820 / 260 / 120 (310) / 1,240) is the 2.0.0 example kept, and the
   three tables' sections are split so the figures sum to it, with the second table having no ID column to show the no-ID-column line. Cost if wrong: an illustration only; nothing
   else depends on its numbers.
+- **Final review — a run-time SQL error names the table.** `AuditRunner` appends `\n\nTable: <server>/<database>.<table>` (the table's `DisplayName`, the form pre-flight already
+  uses) to the message of every `Sql.QueryFailed` and `Audit.ReadFailed` error it returns, keeping the codes; the missing-column and wrong-type errors already name the table and
+  are unchanged. `IndexTableReader` is untouched. In the dialogue it reads `The audit could not read the file index table:` then the message, a blank line and `Table: ...`; on the
+  report's `Result: Failed —` line `ReportFormat.Flatten` turns the line break into a space, so the message and `Table: ...` are separated by two spaces. Cost if wrong: a one-line
+  copy change.
 
 ## Verification
 
@@ -53,11 +58,14 @@ in the plan, what is still outstanding and when to revisit it, and the incidents
 ## Outstanding
 
 - **Before the milestone's PR:** drop the fixture databases `FileAuditorM2A` and `FileAuditorM2B` when verification ends (IndexD still exists in `FileAuditorM2A`).
-- **For the final review:**
-  - The one-column varchar text names only the column, not the table. The spec mandates it word for word, but with several tables the user cannot tell which table it means.
-  - The run's SQL error ("The audit could not read the file index table.") names no table.
-  - The several-column warning's entries wrap to two lines in the dialogue.
+- **For the final review (settled):**
+  - The run's SQL error naming no table is fixed in the final review's wave (see Rulings).
+  - The one-column varchar text names only the column, not the table. It is kept word for word, as the spec requires, and left for the user to decide.
+  - The several-column warning's entries wrap to two lines in the dialogue. This is cosmetic and can wait.
+- **Can wait:**
+  - The outer `Task.Run` around `TryReadTypeAsync` in pre-flight's varchar lookups is redundant.
+  - A table listed twice in the project is looked up twice and listed twice in the varchar warning.
 
 ## Incidents
 
-None yet.
+None.

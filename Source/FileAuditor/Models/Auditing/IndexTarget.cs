@@ -8,7 +8,7 @@ namespace FileAuditor.Models.Auditing;
 /// <param name="IdColumn">The name of the optional ID column, empty when there is none.</param>
 public sealed record IndexTarget(string Server, string Database, string Table, string PathColumn, string IdColumn)
 {
-    /// <summary>Gets the table's display name, <c>&lt;server&gt;/&lt;database&gt;.&lt;table&gt;</c>, each part trimmed, for reports, statuses and errors.</summary>
+    /// <summary>Gets the table's display name, <c>&lt;server&gt;/&lt;database&gt;.&lt;table&gt;</c>, each part trimmed, for reports and errors.</summary>
     public string DisplayName => $"{Server.Trim()}/{Database.Trim()}.{Table.Trim()}";
 
     /// <summary>Gets every table of every database, databases in list order and each database's tables in list order.</summary>

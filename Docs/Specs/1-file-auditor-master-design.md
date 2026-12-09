@@ -668,10 +668,10 @@ audits. The ID column is unrestricted and is still read as text. Two errors, bot
 
 The lookup runs under each audit's existing first status (`Counting files...`, `Loading the index...`), with no status text of its own, and before the statements are built
 (they are built from its result). Stop during it behaves as Stop while counting or loading does (§6.4, §6.5.4): nothing is checked, so no report. Any other first error is
-`Sql.QueryFailed` with that error's message, as for any other statement: a missing permission on the table shows SQL Server's own error 229, not a "not found" message.
-(`sp_describe_first_result_set` raises the real error first and then a wrapper, 11501 or 11529, which is ignored.) A wrong table or path column is thus covered by the two errors
-above; only a bad ID column, which the lookup does not touch, fails later as a plain SQL error.
-With several tables the types are read in list order, and the first table whose column is refused or not found fails the run.
+`Sql.QueryFailed` with that error's message and the table (§6.4), as for any other statement: a missing permission on the table shows SQL Server's own error 229, not a "not found"
+message. (`sp_describe_first_result_set` raises the real error first and then a wrapper, 11501 or 11529, which is ignored.) A wrong table or path column is thus covered by the two
+errors above; only a bad ID column, which the lookup does not touch, fails later as a plain SQL error. With several tables the types are read in list order, and the first table
+whose column is refused or not found fails the run.
 
 **The tables are assumed not to change during a run.** Each count is taken once, before any row is read; the app does not snapshot a table or reconcile its count with the rows it
 later streams. Changing the index table mid-audit is the user's responsibility, and the sums above hold only for a table that stays as it was counted; *Not checked* is the one
@@ -744,9 +744,10 @@ This section describes the missing-files audit; §6.5.4 gives the unindexed audi
   enabled only on the running audit's tab; the menu item and Esc stop it from either tab (§5.8). If Stop is pressed before the counts have all returned (during a type lookup or a
   count), no report is written and the status bar reads `Stopped`: nothing has been checked, so there is nothing to report.
 - **SQL failure** (connection, a bad ID column, timeout; a bad table or path column, or a path column that is neither `nvarchar` nor `varchar`, gets the errors of §6.2): error
-  dialog with the message. A failure on any table ends the run, and the tables after it are not read. If no row had been handled when it failed (a failure while the types or counts
-  are read, or before any row of any table was handled), no report is written. If it fails mid-run, the report is written with `Result: Failed — <message>`, the counts so far and
-  the empty-path IDs read so far.
+  dialog with the message. A failure on any table ends the run, and the tables after it are not read. The message names the table: SQL Server's message, a blank line, then `Table:
+  <server>/<database>.<table>` (the report's `Result` line shows it on one line, the line break as a space). If no row had been handled when it failed (a failure while the types or
+  counts are read, or before any row of any table was handled), no report is written. If it fails mid-run, the report is written with `Result: Failed — <message>`, the counts so
+  far and the empty-path IDs read so far.
 - **Report write failure**: error dialog.
 - **What follows the run.** A run that **completes** shows the finished dialogue, with *The Missing Files audit has finished.*, a figures line `Missing: <m>    Unverified: <u>`
   (four spaces between the two, each value as the Audit group shows it at the end of the run, so *Unverified* keeps its bracket when the group shows one), then `The report was
@@ -1467,11 +1468,11 @@ Decided by Claude, for the user to check: the type of every table is read, in li
 fails in seconds rather than after two tables were checked (§6.2); the status reads `Checking files (table <i> of <n>)...` with several tables (§5.5); the checker's root and
 unreachable-directory caches are shared by every table, so a missing drive or a dead share is probed once for the run (§6.2); the de-duplication key gains the table's position in
 the run (§6.2); a failure on any table ends the run, and a stopped or failed run writes a report that lists every table, a table never reached reading *No missing files.* and *No
-unverified files.* (§6.4, §7); the same report form is used with one table, so its
-shape does not depend on the project (§7); the varchar warning's lookups run for every unanswered table at once under the one 30-second limit, so several tables on an unreachable
-server cost one wait, and one warning lists the several columns, each remembered by its own key (§6.1); a path listed in two tables is counted, checked and reported under each,
-which the user agreed to when the design was played back (§6.2); the user gave the example `server/database.schema.table` for the table's name, and Claude chose to write the table
-as typed, with no added brackets and no default schema looked up (§7); and the errors of §6.2 name the table.
+unverified files.* (§6.4, §7); the same report form is used with one table, so its shape does not depend on the project (§7); the varchar warning's lookups run for every unanswered
+table at once under the one 30-second limit, so several tables on an unreachable server cost one wait, and one warning lists the several columns, each remembered by its own key
+(§6.1); a path listed in two tables is counted, checked and reported under each, which the user agreed to when the design was played back (§6.2); the user gave the example
+`server/database.schema.table` for the table's name, and Claude chose to write the table as typed, with no added brackets and no default schema looked up (§7); and the errors of
+§6.2 name the table, as does a SQL error met while counting or reading: SQL Server's message, a blank line and `Table: <server>/<database>.<table>` (§6.4).
 
 Decided while building (the milestone's ledger, [`milestone-2-ledger.md`](../Ledgers/Epic-3-Team-Feedback/milestone-2-ledger.md), records each with what it costs if wrong): the
 Unindexed audit's two path column errors take the table's display name too; the Unindexed audit, which still audits its first table, has pre-flight look up only that table and

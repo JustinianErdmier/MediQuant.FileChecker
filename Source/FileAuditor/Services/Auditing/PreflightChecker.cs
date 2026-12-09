@@ -18,7 +18,7 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
     /// <param name="settings">The settings to audit with.</param>
     /// <param name="direction">The audit direction, which decides the report file name.</param>
     /// <returns>
-    ///     The resolved report path, with the path column type when the varchar check read it, when the run may start; <see langword="null" /> when a check failed or the user
+    ///     The resolved report path, with the path column types of the tables it read, when the run may start; <see langword="null" /> when a check failed or the user
     ///     declined (the user has been told).
     /// </returns>
     public async Task<PreflightResult?> RunAsync(AppSettings settings, AuditDirections direction)
@@ -159,8 +159,8 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
 
         for (int index = 0; index < targets.Count; index++)
         {
-            int          slot   = index;
-            IndexTarget  target = targets[index];
+            int         slot   = index;
+            IndexTarget target = targets[index];
 
             lookups[slot] = projectSettingsService.VarcharConfirmed.Contains(VarcharKey(target))
                                 ? Task.CompletedTask
@@ -272,6 +272,7 @@ public sealed class PreflightChecker(DialogueService dialogues, ProjectSettingsS
         return string.Join(separator: '\n', target.Server.Trim(), target.Database.Trim(), target.Table.Trim(), target.PathColumn.Trim())
                      .ToLowerInvariant();
     }
+
     /// <summary>Checks the unindexed-files inputs: the folders first, then the two file type lists, then the three type warnings.</summary>
     /// <param name="settings">The settings to audit with.</param>
     /// <returns><see langword="true" /> when the audit may start; <see langword="false" /> when a check failed or the user declined (the user has been told).</returns>

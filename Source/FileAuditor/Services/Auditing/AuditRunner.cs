@@ -16,7 +16,7 @@ public static class AuditRunner
     /// <returns>
     ///     The report that was written for a completed, stopped or mid-run failed audit; <c>Sql.PathColumnNotFound</c> or <c>Sql.PathColumnUnsupported</c> when the path column is
     ///     missing or is neither <c>nvarchar</c> nor <c>varchar</c> in any table (checked for every table before any row is read); a <c>Sql.QueryFailed</c> error when SQL Server
-    ///     failed before any row was processed; <c>Audit.ReadFailed</c> when the row stream failed for another reason before any row was processed;
+    ///     failed before any row was processed; <c>Audit.ReadFailed</c> when the row stream failed for another reason before any row was processed (both name the table);
     ///     <see cref="AuditErrors.StoppedBeforeChecking" /> when stopped while counting; or <c>Report.Unwritable</c> when the report could not be written.
     /// </returns>
     public static async Task<ErrorOr<AuditReport>> RunAsync(AuditRequest request, AuditProgress progress, CancellationToken cancellationToken)
@@ -64,7 +64,7 @@ public static class AuditRunner
 
                 if (columnType.IsError)
                 {
-                    return columnType.Errors;
+                    return WithTable(columnType.FirstError, target);
                 }
 
                 // The type check only; the Missing Files audit converts nothing.
@@ -91,7 +91,7 @@ public static class AuditRunner
 
                 if (counted.IsError)
                 {
-                    return counted.Errors;
+                    return WithTable(counted.FirstError, targets[index]);
                 }
 
                 total += counted.Value;
@@ -124,6 +124,9 @@ public static class AuditRunner
 
         ErrorOr<Success> readResult = Result.Success;
 
+        // The table the reader is on, so a failure that is not a SQL error can still name it; written by the reader only, read after it has finished.
+        int readingTable = 0;
+
         Task producer = Task.Run(async () =>
                                  {
                                      try
@@ -132,6 +135,8 @@ public static class AuditRunner
                                          for (int index = 0; index < targets.Count; index++)
                                          {
                                              int tableIndex = index;
+
+                                             readingTable = index;
 
                                              progress.Phase = targets.Count is 1 ? "Checking files..." : $"Checking files (table {index + 1} of {targets.Count})...";
 
@@ -151,7 +156,7 @@ public static class AuditRunner
                                              // The first table that fails ends the run; the tables after it are not read.
                                              if (tableResult.IsError)
                                              {
-                                                 readResult = tableResult;
+                                                 readResult = WithTable(tableResult.FirstError, targets[tableIndex]);
 
                                                  break;
                                              }
@@ -215,7 +220,7 @@ public static class AuditRunner
         catch (Exception exception)
         {
             // Anything but a user stop, or a SQL error: report it like a mid-run SQL failure, keeping what was checked.
-            readResult = AuditErrors.ReadFailed(exception.Message);
+            readResult = WithTable(AuditErrors.ReadFailed(exception.Message), targets[readingTable]);
         }
 
         AuditResultKinds result         = AuditResultKinds.Completed;
@@ -264,6 +269,12 @@ public static class AuditRunner
 
         return report;
     }
+
+    /// <summary>Adds the table to an error, so a run over several tables says which one failed.</summary>
+    /// <param name="error">The error; its code is kept.</param>
+    /// <param name="target">The table that failed.</param>
+    /// <returns>A failure with the same code and the message followed by a blank line and the table's full name.</returns>
+    private static Error WithTable(Error error, IndexTarget target) => Error.Failure(error.Code, $"{error.Description}\n\nTable: {target.DisplayName}");
 
     /// <summary>Classifies one row as it is read and passes a new real path on to be checked.</summary>
     /// <remarks>
